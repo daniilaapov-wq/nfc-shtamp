@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Админка{% endblock %}
+{% block content %}
+
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+{% if request.query_params.get('created') %}
+    {% set tok = request.query_params.get('created') %}
+    <div class="alert alert-success">
+        ✅ Токен создан.<br>
+        URL: <code class="token-url">{{ request.base_url }}redeem/{{ tok }}</code><br>
+        <a href="/admin/nfc?token={{ tok }}" style="margin-top:8px; display:inline-block;">
+            Записать на NFC-метку →
+        </a>
+    </div>
+{% endif %}
+
+<div class="card">
+    <h2>Создать заказ (сгенерировать токен)</h2>
+    <form method="post" action="/admin/orders">
+        <label>Email пользователя</label>
+        <input type="email" name="user_email" required placeholder="user@example.com">
+        <label>Количество штампов</label>
+        <input type="number" name="stamps" value="1" min="1" max="100">
+        <label>Срок действия (часов)</label>
+        <input type="number" name="ttl_hours" value="168" min="1">
+        <button type="submit" class="btn">Создать токен</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Пользователи ({{ users|length }})</h2>
+    {% if users %}
+    <table>
+        <tr><th>Email</th><th>Штампов</th></tr>
+        {% for u in users %}
+        <tr><td>{{ u.email }}</td><td>{{ u.total_stamps }}</td></tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p style="color:#666; font-size:14px;">Пока нет зарегистрированных пользователей.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Последние токены</h2>
+    {% if tokens %}
+    <table>
+        <tr>
+            <th>Токен</th><th>Штампов</th><th>Статус</th><th>Истекает</th>
+        </tr>
+        {% for t in tokens %}
+        <tr>
+            <td><code class="token-url">{{ t.token[:14] }}…</code></td>
+            <td>{{ t.stamps_amount }}</td>
+            <td>{{ t.status }}</td>
+            <td>{{ t.expires_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p style="color:#666; font-size:14px;">Токенов пока нет.</p>
+    {% endif %}
+</div>
+{% endblock %}

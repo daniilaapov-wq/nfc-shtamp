@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Мои штампы{% endblock %}
+{% block content %}
+
+{% if redeem == 'ok' and credited_to == user.id %}
+    <div class="alert alert-success">✅ Начислено {{ amount }} штамп(ов)!</div>
+{% elif redeem == 'ok' %}
+    <div class="alert alert-info">
+        {{ amount }} штамп(ов) начислено другому пользователю. Ваш баланс ниже.
+    </div>
+{% elif redeem == 'already_used' %}
+    <div class="alert alert-error">Эта ссылка уже была использована.</div>
+{% elif redeem == 'expired' %}
+    <div class="alert alert-error">Срок действия ссылки истёк.</div>
+{% elif redeem == 'not_found' %}
+    <div class="alert alert-error">Ссылка недействительна.</div>
+{% endif %}
+
+<div class="card">
+    <h2>Личный кабинет</h2>
+    <p style="color:#666; font-size:14px;">{{ user.email }}</p>
+    <div class="stamps">{{ user.total_stamps }}</div>
+    <p style="text-align:center; color:#666;">Всего штампов</p>
+</div>
+
+<div class="card">
+    <h3>Как получить штампы?</h3>
+    <p style="font-size:14px;">
+        После оформления заказа сотрудник выдаст вам NFC-метку.
+        Приложите телефон к метке — штампы начислятся автоматически.
+    </p>
+</div>
+{% endblock %}

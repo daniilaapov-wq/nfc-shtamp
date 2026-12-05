@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}NFC запись{% endblock %}
+{% block content %}
+<div class="card">
+    <h2>Запись на NFC-метку</h2>
+
+    {% if not token %}
+        <p>Токен не указан. <a href="/admin">Создайте заказ в админке</a>.</p>
+    {% else %}
+        <p style="font-size:14px; color:#666;">URL для записи:</p>
+        <div style="background:#f3f4f6; padding:12px; border-radius:6px;
+                    word-break:break-all; margin-bottom:16px;
+                    font-size:13px; font-family:monospace;">
+            <span id="tokenUrl"></span>
+        </div>
+
+        <!-- iOS -->
+        <div id="iosBlock" style="display:none;">
+            <h3>📱 iPhone — через NFC Tools</h3>
+            <p style="font-size:14px; color:#666;">
+                Прямой ссылки «открыть NFC Tools и сразу записать» нет —
+                это ограничение iOS. Но всё делается за 4 тапа.
+            </p>
+            <ol style="font-size:14px; line-height:1.8; padding-left:20px;">
+                <li>Нажмите <b>«Скопировать URL»</b> ниже.</li>
+                <li>Откройте <b>NFC Tools</b>
+                    (<a href="https://apps.apple.com/app/nfc-tools/id1252962749" target="_blank">App Store</a>).</li>
+                <li>Вкладка <b>Write</b> → <b>Add a record</b> → <b>URL / URI</b>.</li>
+                <li>Вставьте URL и нажмите <b>OK</b>, затем <b>Write</b> и поднесите телефон к метке.</li>
+            </ol>
+            <div style="margin-top:12px;">
+                <button class="btn" onclick="copyUrl(this)">📋 Скопировать URL</button>
+                <a class="btn btn-secondary" href="nfctools://"
+                   style="margin-left:8px;">Открыть NFC Tools</a>
+            </div>
+        </div>
+
+        <!-- Android -->
+        <div id="androidBlock" style="display:none;">
+            <h3>🤖 Android — Web NFC</h3>
+            <p style="font-size:14px; color:#666;">
+                Откройте эту страницу в <b>Chrome на Android</b> (нужен HTTPS или localhost).
+                Нажмите кнопку и поднесите телефон к метке.
+            </p>
+            <button class="btn" onclick="writeNfc()" id="nfcBtn">Записать на метку</button>
+            <div id="nfcStatus" style="margin-top:12px;"></div>
+            <hr style="margin:20px 0;">
+            <p style="font-size:14px; color:#666;">
+                Если Web NFC не работает (HTTP, не Chrome) — через NFC Tools вручную:
+            </p>
+            <div>
+                <button class="btn btn-secondary" onclick="copyUrl(this)">📋 Скопировать URL</button>
+                <a class="btn btn-secondary"
+                   href="intent://#Intent;package=com.wakdev.wdnfc;end"
+                   style="margin-left:8px;">Открыть NFC Tools</a>
+            </div>
+        </div>
+
+        <!-- Desktop -->
+        <div id="desktopBlock" style="display:none;">
+            <h3>💻 Компьютер</h3>
+            <p style="font-size:14px; color:#666;">
+                Откройте эту страницу на телефоне (тот же Wi-Fi), либо
+                отсканируйте QR-код ниже с телефона.
+            </p>
+            <button class="btn" onclick="copyUrl(this)">📋 Скопировать URL</button>
+            <h3 style="margin-top:20px;">QR-код для открытия на телефоне</h3>
+            <div id="qrcode" style="margin-top:8px;"></div>
+            <p style="font-size:12px; color:#888; margin-top:8px;">
+                QR генерится через внешний сервис — нужен интернет.
+            </p>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+const TOKEN = {{ token|tojson }};
+const URL = window.location.origin + "/redeem/" + TOKEN;
+document.getElementById('tokenUrl').textContent = URL;
+
+const ua = navigator.userAgent || '';
+const isIOS = /iPad|iPhone|iPod/.test(ua) ||
+              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(ua);
+
+if (isIOS) {
+    document.getElementById('iosBlock').style.display = 'block';
+} else if (isAndroid) {
+    document.getElementById('androidBlock').style.display = 'block';
+} else {
+    document.getElementById('desktopBlock').style.display = 'block';
+    const img = document.createElement('img');
+    img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data='
+              + encodeURIComponent(URL);
+    img.alt = 'QR';
+    img.style.borderRadius = '6px';
+    document.getElementById('qrcode').appendChild(img);
+}
+
+async function writeNfc() {
+    const status = document.getElementById('nfcStatus');
+    const btn = document.getElementById('nfcBtn');
+    if (!('NDEFReader' in window)) {
+        status.innerHTML = '<div class="alert alert-error">Web NFC не поддерживается. ' +
+                           'Используйте NFC Tools вручную.</div>';
+        return;
+    }
+    try {
+        btn.disabled = true;
+        status.innerHTML = '<div class="alert alert-info">Поднесите телефон к NFC-метке…</div>';
+        const ndef = new NDEFReader();
+        await ndef.write({ records: [{ recordType: "url", data: URL }] });
+        status.innerHTML = '<div class="alert alert-success">✅ Записано успешно!</div>';
+    } catch (e) {
+        status.innerHTML = '<div class="alert alert-error">Ошибка: ' + e.message + '</div>';
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function copyUrl(btn) {
+    const done = () => {
+        const orig = btn.textContent;
+        btn.textContent = '✅ Скопировано';
+        setTimeout(() => { btn.textContent = orig; }, 1500);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(URL).then(done);
+    } else {
+        // fallback для HTTP (без secure context)
+        const ta = document.createElement('textarea');
+        ta.value = URL;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { alert('URL: ' + URL); }
+        document.body.removeChild(ta);
+    }
+}
+</script>
+{% endblock %}
