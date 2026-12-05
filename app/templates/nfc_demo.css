@@ -1,0 +1,187 @@
+.nfc-demo-heading { max-width: 62rem; margin-inline: auto; }
+.nfc-demo {
+    display: grid;
+    gap: var(--section-gap);
+    align-items: center;
+    max-width: 62rem;
+    margin-inline: auto;
+}
+.nfc-demo-scene {
+    position: relative;
+    min-height: clamp(18rem, 55vw, 23rem);
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: radial-gradient(ellipse at 42% 72%, var(--surface), var(--surface-muted) 75%);
+}
+.demo-phone {
+    position: absolute;
+    top: 50%;
+    left: 44%;
+    z-index: 1;
+    width: clamp(9rem, 38vw, 12rem);
+    aspect-ratio: 10 / 17;
+    padding: .36rem;
+    border: 1px solid var(--control-line);
+    border-radius: 1.65rem;
+    background: var(--ink);
+    box-shadow: .4rem .8rem 1.75rem color-mix(in srgb, var(--ink) 24%, transparent);
+    transform: translate(-50%, -50%) rotate(-9deg);
+}
+.demo-phone-screen {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    height: 100%;
+    padding: 1.35rem .5rem .5rem;
+    border-radius: 1.28rem;
+    overflow: hidden;
+    background: var(--surface);
+    color: var(--ink);
+}
+.demo-phone-camera {
+    position: absolute;
+    top: .36rem;
+    width: 30%;
+    height: .3rem;
+    border-radius: 1rem;
+    background: var(--ink);
+}
+.demo-phone-brand { font-size: .6rem; font-weight: 750; letter-spacing: .075em; }
+.demo-phone-card {
+    display: grid;
+    gap: .35rem;
+    width: 100%;
+    margin-top: .6rem;
+    padding: .62rem .45rem;
+    border-radius: .6rem;
+    background: var(--ticket);
+    color: var(--ticket-ink);
+    font-size: .68rem;
+}
+.demo-phone-card strong { font-size: 1.55rem; line-height: 1; }
+.demo-phone-card small { font-size: .65rem; color: var(--ticket-muted); font-weight: 500; }
+.demo-phone-stamps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .15rem; }
+.demo-phone-stamps > span {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    aspect-ratio: 1;
+    border: 1px dashed var(--stamp-line);
+    border-radius: .2rem;
+    line-height: 1;
+}
+.demo-phone-stamps .demo-paid, [data-step="2"] [data-demo-stamp] {
+    border-style: solid;
+    background: var(--stamp-fill);
+    color: var(--stamp-ink);
+}
+.demo-phone-stamps .demo-phone-gift { color: var(--gift-accent); border-color: currentColor; }
+[data-step="2"] .demo-phone-stamps .demo-phone-gift {
+    border: 1px solid var(--gift-accent);
+    background: var(--gift-accent);
+    color: var(--gift-ink);
+}
+.demo-phone-notice, .demo-phone-result {
+    width: 100%;
+    margin-top: .5rem;
+    padding: .36rem .45rem;
+    border-radius: .4rem;
+    font-size: .62rem;
+    line-height: 1.25;
+}
+.demo-phone-notice { display: grid; gap: .2rem; background: var(--surface-muted); }
+.demo-phone-result { background: var(--success-bg); color: var(--success-ink); font-weight: 700; }
+.demo-stamper {
+    --stamper-size: clamp(3.9rem, 15vw, 5.2rem);
+    position: absolute;
+    top: 16%;
+    left: 82%;
+    z-index: 3;
+    width: var(--stamper-size);
+    height: calc(var(--stamper-size) * 1.22);
+    color: var(--ticket-ink);
+    transform: translate(-50%) rotate(18deg);
+}
+.demo-stamper::before, .demo-stamper::after {
+    content: "";
+    position: absolute;
+    background: var(--ticket);
+}
+.demo-stamper::before {
+    inset: 3% 26% 16%;
+    border: 1px solid var(--stamp-line);
+    border-radius: 45% 45% 18% 18% / 30% 30% 14% 14%;
+}
+.demo-stamper::after {
+    inset: 62% 0 0;
+    border: 1px solid var(--stamp-line);
+    border-radius: 50%;
+    box-shadow: 0 .4rem 0 var(--stamp-ink);
+}
+.demo-stamper span {
+    position: absolute;
+    z-index: 1;
+    inset: 67% 0 0;
+    display: grid;
+    place-items: center;
+    font-size: .65rem;
+    font-weight: 750;
+    letter-spacing: .09em;
+}
+[data-step="1"] .demo-stamper { left: 58%; top: 12%; transform: translate(-50%) rotate(-10deg); }
+[data-step="2"] .demo-stamper { left: 82%; top: 19%; }
+.demo-contact-rings {
+    position: absolute;
+    z-index: 2;
+    left: 57%;
+    top: 41%;
+    width: 4.25rem;
+    aspect-ratio: 1;
+    border: 2px solid var(--focus);
+    border-radius: 50%;
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+[data-step="1"] .demo-contact-rings { opacity: .8; }
+.nfc-demo-panel { display: grid; gap: 1.1rem; }
+.demo-steps { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+.demo-steps li {
+    display: flex;
+    gap: .65rem;
+    align-items: center;
+    padding: .35rem .55rem;
+    border-radius: .5rem;
+    color: var(--muted);
+    font-size: .9rem;
+}
+.demo-steps li > span {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.65rem;
+    aspect-ratio: 1;
+    border: 1px solid var(--control-line);
+    border-radius: 50%;
+    font-variant-numeric: tabular-nums;
+}
+.demo-steps [aria-current="step"] { background: var(--surface-muted); color: var(--ink); font-weight: 700; }
+.demo-steps [aria-current="step"] > span { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.demo-feedback { display: grid; gap: .45rem; }
+.demo-action { width: 100%; }
+@media (min-width: 46rem) {
+    .nfc-demo { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); }
+    .demo-action { justify-self: start; width: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .demo-stamper { transition: top .43s ease, left .43s ease, transform .43s ease; }
+    [data-step="1"] .demo-contact-rings { animation: nfc-tap-wave .7s .2s ease-out 2 both; }
+    [data-step="2"] [data-demo-stamp] { animation: nfc-confirm-in .36s ease-out both; }
+    @keyframes nfc-tap-wave {
+        0% { opacity: .85; transform: translate(-50%, -50%) scale(.55); }
+        100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+    }
+}

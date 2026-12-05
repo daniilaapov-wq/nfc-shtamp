@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Карта заведений · KASO COFFEE{% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <h1>Карта заведений</h1>
+    <p class="muted">Здесь можно копить отметки и получать подарочные напитки.</p>
+</header>
+<div id="venue-map" class="venue-map" role="region" aria-label="Расположение подключённых заведений" hidden></div>
+<p class="alert alert-info" id="venue-map-fallback" role="status" hidden>Карта сейчас недоступна.</p>
+<noscript><p class="muted">Для интерактивной карты включите JavaScript.</p></noscript>
+<section class="card venue-panel" aria-labelledby="public-venue-title">
+    <header class="card-header">
+        <h2 id="public-venue-title">Подключённые заведения</h2>
+    </header>
+    {% if points %}
+    <ul class="venue-list">
+        {% for point in points %}
+        <li>
+            <strong>{{ point.name }}</strong>
+            <p class="muted">{{ point.address }}</p>
+            <div class="venue-actions">
+                <button class="btn btn-secondary" type="button" data-venue-pin="{{ point.id }}"
+                        aria-label="Показать на карте {{ point.name }}, {{ point.address }}" hidden>Показать</button>
+                <a class="text-action" href="https://www.openstreetmap.org/?mlat={{ point.latitude }}&amp;mlon={{ point.longitude }}#map=17/{{ point.latitude }}/{{ point.longitude }}">Открыть адрес</a>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Подключённых заведений пока нет.</p>
+    {% if request.session.get('is_admin') %}
+    <a class="text-action" href="/admin/venues">Добавить заведение</a>
+    {% endif %}
+    {% endif %}
+</section>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script>
+    (() => {
+        const container = document.getElementById('venue-map');
+        const fallback = document.getElementById('venue-map-fallback');
+        const points = {{ points|tojson }};
+        if (!window.L) {
+            fallback.hidden = false;
+            return;
+        }
+
+        container.hidden = false;
+        const map = L.map(container, {scrollWheelZoom: false});
+        map.attributionControl.setPrefix(false);
+        const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        });
+        let tileLoaded = false;
+        tiles.on('tileload', () => {
+            tileLoaded = true;
+            fallback.hidden = true;
+        });
+        tiles.on('tileerror', () => { if (!tileLoaded) fallback.hidden = false; });
+        tiles.addTo(map);
+
+        const pinIcon = L.divIcon({className: 'venue-marker', iconSize: [24, 24], iconAnchor: [12, 12]});
+        const markers = new Map(points.map(point => {
+            const popup = document.createElement('div');
+            const title = document.createElement('strong');
+            title.textContent = point.name;
+            const address = document.createElement('p');
+            address.textContent = point.address;
+            popup.append(title, address);
+            const marker = L.marker([point.latitude, point.longitude], {
+                icon: pinIcon, title: point.name,
+            }).addTo(map).bindPopup(popup);
+            return [point.id, marker];
+        }));
+        if (points.length) {
+            map.fitBounds(points.map(point => [point.latitude, point.longitude]), {maxZoom: 16, padding: [28, 28]});
+        } else {
+            map.setView([28, 4], 2);
+        }
+
+        document.querySelectorAll('[data-venue-pin]').forEach(button => {
+            const marker = markers.get(button.dataset.venuePin);
+            button.hidden = false;
+            button.addEventListener('click', () => {
+                map.setView(marker.getLatLng(), 16, {animate: false});
+                marker.openPopup();
+                container.scrollIntoView({block: 'nearest'});
+            });
+        });
+    })();
+</script>
+{% endblock %}

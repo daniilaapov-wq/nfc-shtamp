@@ -1,18 +1,23 @@
-{% extends "base.html" %}
+{% extends "auth_shell.html" %}
 {% block title %}Регистрация{% endblock %}
-{% block content %}
-<div class="card" style="max-width: 400px; margin: 40px auto;">
-    <h2>Регистрация</h2>
-    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
-    <form method="post" action="/register">
-        <label>Email</label>
-        <input type="email" name="email" required autofocus>
-        <label>Пароль</label>
-        <input type="password" name="password" required minlength="6">
-        <button type="submit" class="btn" style="width:100%;">Создать аккаунт</button>
-    </form>
-    <p style="text-align:center; margin-top:16px; font-size:14px;">
-        Уже есть аккаунт? <a href="/login">Войти</a>
-    </p>
-</div>
+{% block auth_title %}Регистрация{% endblock %}
+{% block auth_form %}
+<form method="post" action="/register">
+    <div class="field-group">
+        <div class="field">
+            <label for="email">Email</label>
+            <input id="email" type="email" name="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+            <label for="password">Пароль</label>
+            <input id="password" type="password" name="password" autocomplete="new-password" required minlength="6"
+                   aria-describedby="password-hint">
+            <p id="password-hint" class="field-hint muted">От 6 символов</p>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-wide form-submit">Создать аккаунт</button>
+</form>
+{% endblock %}
+{% block auth_footer %}
+<p class="auth-switch">Уже есть аккаунт? <a class="text-action" href="/login">Войти</a></p>
 {% endblock %}

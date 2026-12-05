@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card auth-shell {% block auth_layout %}{% endblock %}" aria-labelledby="auth-title">
+    {% block auth_intro %}
+    <header class="auth-intro">
+        <p class="auth-pitch">Каждый пятый напиток в подарок</p>
+        <p>Отмечайте оплаченные напитки на кофейной карте. После четырёх покупок заберите подарок у бариста.</p>
+    </header>
+    {% endblock %}
+    <div class="auth-panel">
+        <header class="card-header">
+            <h1 id="auth-title">{% block auth_title %}{% endblock %}</h1>
+        </header>
+        {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
+        {% block auth_form %}{% endblock %}
+        {% block auth_footer %}{% endblock %}
+    </div>
+</section>
+{% endblock %}

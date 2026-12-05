@@ -2,64 +2,131 @@
 {% block title %}Админка{% endblock %}
 {% block content %}
 
-{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+<header class="page-heading">
+    <h1>Бонусы кофейни</h1>
+    <a class="text-action" href="/admin/venues">Заведения на карте</a>
+</header>
+
+{% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+{% if request.query_params.get('gift') == 'issued' %}
+    <p class="alert alert-success" role="status">Подарочный напиток выдан.</p>
+{% elif request.query_params.get('gift') == 'unavailable' %}
+    <p class="alert alert-info" role="status">Подарок уже выдан или пока недоступен. Проверьте обновлённый остаток.</p>
+{% endif %}
 
 {% if request.query_params.get('created') %}
     {% set tok = request.query_params.get('created') %}
     <div class="alert alert-success">
-        ✅ Токен создан.<br>
-        URL: <code class="token-url">{{ request.base_url }}redeem/{{ tok }}</code><br>
-        <a href="/admin/nfc?token={{ tok }}" style="margin-top:8px; display:inline-block;">
-            Записать на NFC-метку →
-        </a>
+        <p role="status">Ссылка для начисления создана.</p>
+        <code class="token-url token-block">{{ request.base_url }}redeem/{{ tok }}</code>
+        <a class="text-action" href="/admin/nfc?token={{ tok }}">Записать на NFC-метку</a>
     </div>
 {% endif %}
 
-<div class="card">
-    <h2>Создать заказ (сгенерировать токен)</h2>
+<div class="admin-grid">
+<section class="card" aria-labelledby="order-title">
+    <header class="card-header">
+        <h2 id="order-title">Отметить покупку</h2>
+        <p class="muted">Укажите только оплаченные напитки и запишите ссылку на NFC-метку.</p>
+    </header>
     <form method="post" action="/admin/orders">
-        <label>Email пользователя</label>
-        <input type="email" name="user_email" required placeholder="user@example.com">
-        <label>Количество штампов</label>
-        <input type="number" name="stamps" value="1" min="1" max="100">
-        <label>Срок действия (часов)</label>
-        <input type="number" name="ttl_hours" value="168" min="1">
-        <button type="submit" class="btn">Создать токен</button>
+        <div class="field-group">
+            <div class="field">
+                <label for="user-email">Email клиента</label>
+                <input id="user-email" type="email" name="user_email" required>
+            </div>
+            <div class="field">
+                <label for="order-stamps">Оплаченные напитки</label>
+                <input id="order-stamps" type="number" name="stamps" inputmode="numeric" value="1" min="1" max="100">
+            </div>
+            <div class="field">
+                <label for="order-ttl">Срок действия, в часах</label>
+                <input id="order-ttl" type="number" name="ttl_hours" inputmode="numeric" value="168" min="1">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-wide order-submit form-submit">Создать NFC-ссылку</button>
     </form>
-</div>
+</section>
 
-<div class="card">
-    <h2>Пользователи ({{ users|length }})</h2>
-    {% if users %}
-    <table>
-        <tr><th>Email</th><th>Штампов</th></tr>
-        {% for u in users %}
-        <tr><td>{{ u.email }}</td><td>{{ u.total_stamps }}</td></tr>
-        {% endfor %}
+<section class="card admin-list" aria-labelledby="users-title">
+    <header class="card-header">
+        <h2 id="users-title">Клиенты ({{ customers|length }})</h2>
+    </header>
+    {% if customers %}
+    <table class="responsive-table customer-table" role="table">
+        <thead role="rowgroup">
+            <tr role="row">
+                <th scope="col" role="columnheader">Email</th>
+                <th class="customer-count" scope="col" role="columnheader">Оплачено</th>
+                <th class="customer-count" scope="col" role="columnheader">Подарков</th>
+                <th class="customer-action" scope="col" role="columnheader">Выдача</th>
+            </tr>
+        </thead>
+        <tbody role="rowgroup">
+            {% for customer, rewards in customers %}
+            <tr role="row" data-customer-gifts="{{ rewards.available }}">
+                <td role="cell"><span class="cell-label" aria-hidden="true">Email</span><span>{{ customer.email }}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Оплачено</span><span>{{ rewards.purchased }}</span></td>
+                <td role="cell"><span class="cell-label" aria-hidden="true">Подарков</span><span>{{ rewards.available }}</span></td>
+                <td role="cell">
+                    <span class="cell-label" aria-hidden="true">Выдача</span>
+                    {% if rewards.available %}
+                    <form method="post" action="/admin/gifts">
+                        <input type="hidden" name="user_id" value="{{ customer.id }}">
+                        <input type="hidden" name="number" value="{{ rewards.issued + 1 }}">
+                        <button class="btn btn-secondary gift-button" type="submit"
+                                aria-label="Выдать подарок клиенту {{ customer.email }}">Выдать</button>
+                    </form>
+                    {% else %}
+                    <span class="muted">Нет подарка</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
     </table>
     {% else %}
-    <p style="color:#666; font-size:14px;">Пока нет зарегистрированных пользователей.</p>
+    <p class="muted">Пока нет зарегистрированных клиентов.</p>
     {% endif %}
-</div>
+</section>
 
-<div class="card">
-    <h2>Последние токены</h2>
+<section class="card admin-list token-list" aria-labelledby="tokens-title">
+    <header class="card-header">
+        <h2 id="tokens-title">Последние NFC-ссылки</h2>
+    </header>
     {% if tokens %}
-    <table>
-        <tr>
-            <th>Токен</th><th>Штампов</th><th>Статус</th><th>Истекает</th>
-        </tr>
+    {% set token_columns = [('token', 'Код'), ('stamps', 'Напитков'), ('status', 'Статус'), ('expires', 'Истекает')] %}
+    <table class="responsive-table token-table" role="table">
+        <thead role="rowgroup">
+            <tr role="row">
+                {% for key, label in token_columns %}
+                <th id="token-{{ key }}" scope="col" role="columnheader">{{ label }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody role="rowgroup">
         {% for t in tokens %}
-        <tr>
-            <td><code class="token-url">{{ t.token[:14] }}…</code></td>
-            <td>{{ t.stamps_amount }}</td>
-            <td>{{ t.status }}</td>
-            <td>{{ t.expires_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        {% set values = [t.token[:14] ~ '…', t.stamps_amount, t.status, t.expires_at.strftime('%Y-%m-%d %H:%M')] %}
+        <tr role="row">
+            {% for key, label in token_columns %}
+            <td role="cell" headers="token-{{ key }}">
+                <span class="cell-label" aria-hidden="true">{{ label }}</span>
+                {% if key == 'token' %}
+                <code class="token-url">{{ values[loop.index0] }}</code>
+                {% elif key == 'status' %}
+                <span class="status-badge" data-status="{{ t.status }}">{{ {'active': 'Активен', 'used': 'Использован'}.get(t.status, t.status) }}</span>
+                {% else %}
+                <span>{{ values[loop.index0] }}</span>
+                {% endif %}
+            </td>
+            {% endfor %}
         </tr>
         {% endfor %}
+        </tbody>
     </table>
     {% else %}
-    <p style="color:#666; font-size:14px;">Токенов пока нет.</p>
+    <p class="muted">Ссылок пока нет.</p>
     {% endif %}
+</section>
 </div>
 {% endblock %}

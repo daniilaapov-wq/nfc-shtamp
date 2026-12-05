@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Заведения · KASO COFFEE{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <h1>Заведения</h1>
+    <a class="text-action" href="/map">Открыть карту для клиентов</a>
+</header>
+<div class="admin-grid">
+    <section class="card" aria-labelledby="venue-form-title">
+        <header class="card-header">
+            <h2 id="venue-form-title">Подключить заведение</h2>
+            <p class="muted" id="venue-coordinates-hint">Скопируйте широту и долготу точки из карт.</p>
+        </header>
+        <form method="post" action="/admin/venues">
+            <div class="field-group">
+                <div class="field"><label for="venue-name">Название</label><input id="venue-name" name="name" maxlength="100" required></div>
+                <div class="field"><label for="venue-address">Адрес</label><input id="venue-address" name="address" maxlength="240" required></div>
+                <div class="field">
+                    <label for="venue-latitude">Широта</label>
+                    <input id="venue-latitude" name="latitude" type="number" step="any" min="-85" max="85" aria-describedby="venue-coordinates-hint" required>
+                </div>
+                <div class="field">
+                    <label for="venue-longitude">Долгота</label>
+                    <input id="venue-longitude" name="longitude" type="number" step="any" min="-180" max="180" aria-describedby="venue-coordinates-hint" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-wide form-submit">Добавить на карту</button>
+        </form>
+    </section>
+    <section class="card" aria-labelledby="venue-list-title">
+        <header class="card-header"><h2 id="venue-list-title">Список заведений</h2></header>
+        {% if venues %}
+        <ul class="venue-list">
+            {% for venue in venues %}
+            <li>
+                <strong>{{ venue.name }}</strong>
+                <p class="muted">{{ venue.address }}</p>
+                <form method="post" action="/admin/venues/{{ venue.id }}/visibility">
+                    <input type="hidden" name="enabled" value="{{ 'false' if venue.enabled else 'true' }}">
+                    <button class="btn btn-secondary" type="submit">{{ 'Скрыть с карты' if venue.enabled else 'Показать на карте' }}</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted">Заведения ещё не добавлены.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
