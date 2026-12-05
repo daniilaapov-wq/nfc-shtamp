@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Сканирование NFC · KASO COFFEE{% endblock %}
+{% block page_styles %}<style>{% include 'nfc_scan.css' %}</style>{% endblock %}
+{% block content %}
+<section class="scan-menu" id="scan-menu" data-phase="idle" aria-labelledby="scan-title">
+    <header class="scan-header">
+        <h1 id="scan-title">Сканирование NFC</h1>
+        <p class="muted">Отметки на кофейной карте</p>
+    </header>
+
+    <div class="scan-meter"{% if rewards %} style="--scan-progress: {{ 100 * rewards.progress / paid_per_gift }}%"{% endif %}>
+        <div class="scan-meter-center">
+            <svg class="scan-star" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+                <path d="M80 20 97 63 143 66 107 96 119 141 80 115 41 141 53 96 17 66 63 63Z" />
+            </svg>
+            {% if rewards %}
+            <p class="scan-count">
+                {{ rewards.progress }}<small> из <strong>{{ paid_per_gift }}</strong></small>
+            </p>
+            {% else %}
+            <p class="scan-count scan-count-nfc">NFC</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="scan-controls">
+        <button type="button" class="btn btn-wide scan-start" id="scan-start" aria-controls="scan-sheet" hidden>Отсканировать штамп</button>
+        <div class="card scan-sheet" id="scan-sheet">
+            <div class="scan-feedback" role="status" aria-atomic="true">
+                <h2 id="scan-status">Поднесите телефон к метке</h2>
+                <p class="muted" id="scan-detail">Когда телефон распознает метку KASO COFFEE, откройте ссылку из уведомления.</p>
+            </div>
+            <div class="scan-actions">
+                <a class="btn btn-wide" id="scan-open" hidden>Открыть ссылку</a>
+                <button type="button" class="btn btn-secondary btn-wide" id="scan-cancel" hidden>Отменить</button>
+                <a class="text-action" href="/nfc-demo">Посмотреть демо</a>
+            </div>
+        </div>
+    </div>
+</section>
+<script>{% include 'nfc_scan.js' %}</script>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Профиль · KASO COFFEE{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <h1>Профиль</h1>
+</header>
+<section class="card profile-card" aria-labelledby="profile-details">
+    <header class="card-header">
+        <h2 id="profile-details">Моя бонусная карта</h2>
+        <p class="muted">{{ user.email }}</p>
+    </header>
+    <dl class="profile-stats">
+        <div><dt>Оплачено напитков</dt><dd>{{ rewards.purchased }}</dd></div>
+        <div><dt>Доступно подарков</dt><dd>{{ rewards.available }}</dd></div>
+        <div><dt>Получено подарков</dt><dd>{{ rewards.issued }}</dd></div>
+    </dl>
+    <form method="post" action="/logout">
+        <button class="btn btn-secondary" type="submit">Выйти из аккаунта</button>
+    </form>
+</section>
+{% endblock %}

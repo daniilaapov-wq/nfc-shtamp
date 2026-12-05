@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Уведомления · KASO COFFEE{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <h1>Уведомления</h1>
+</header>
+{% if available_gifts %}
+<div class="alert alert-success notifications-panel">
+    <strong>{{ 'Подарок ждёт' if available_gifts == 1 else 'Доступно подарков: ' ~ available_gifts }}</strong>
+    <p>Покажите бонусную карту бариста.</p>
+</div>
+{% endif %}
+{% if events %}
+<ul class="card notification-list notifications-panel" aria-label="Последние начисления и подарки">
+    {% for event in events %}
+    <li>
+        <div>
+            {% if event.quantity is not none %}
+            <strong>Отметки начислены</strong>
+            <p class="muted">Добавлено отметок: {{ event.quantity }}</p>
+            {% else %}
+            <strong>Подарочный напиток выдан</strong>
+            {% endif %}
+        </div>
+        <time class="muted" datetime="{{ event.occurred_at.isoformat() }}Z">{{ event.occurred_at.strftime('%d.%m.%Y') }}</time>
+    </li>
+    {% endfor %}
+</ul>
+{% elif not available_gifts %}
+<p class="card muted notifications-panel">Пока уведомлений нет. Здесь появятся начисления и подарки.</p>
+{% endif %}
+{% endblock %}

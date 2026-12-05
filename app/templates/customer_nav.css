@@ -1,0 +1,134 @@
+.with-customer-nav main.wrap { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+.customer-nav {
+    position: fixed;
+    z-index: 1100;
+    inset-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+    bottom: max(.75rem, env(safe-area-inset-bottom, 0px));
+    max-width: 24rem;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(2.75rem, 1fr) minmax(0, 1.45fr) minmax(2.75rem, .9fr) minmax(0, 1.45fr) minmax(2.75rem, 1fr);
+    padding: .25rem;
+    border: 1px solid var(--line);
+    border-radius: 2rem;
+    background: var(--surface);
+    box-shadow: 0 .4rem 1.75rem color-mix(in srgb, var(--ink) 18%, transparent);
+    isolation: isolate;
+}
+.customer-nav a {
+    position: relative;
+    grid-row: 1;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: .3rem;
+    min-height: 3.2rem;
+    padding: .25rem .05rem;
+    border-radius: 1.75rem;
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: 650;
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+    text-decoration: none;
+}
+.customer-nav a[aria-current="page"] { color: var(--ink); font-weight: 750; }
+.customer-nav a:hover:not([aria-current="page"]) { color: var(--ink); }
+.customer-nav-indicator {
+    position: absolute;
+    z-index: -1;
+    grid-row: 1 / 2;
+    grid-column: 1 / 2;
+    inset: 0;
+    border-radius: 1.75rem;
+    background: var(--surface-muted);
+    pointer-events: none;
+}
+.customer-nav[data-active="notifications"] .customer-nav-indicator { grid-column: 2 / 3; }
+.customer-nav[data-active="nfc"] .customer-nav-indicator { grid-column: 3 / 4; }
+.customer-nav[data-active="map"] .customer-nav-indicator { grid-column: 4 / 5; }
+.customer-nav[data-active="profile"] .customer-nav-indicator { grid-column: 5 / 6; }
+.customer-nav-bell .customer-nav-label {
+    font-size: clamp(.65rem, 3vw, .72rem);
+    letter-spacing: -.015em;
+}
+.customer-icon { position: relative; display: block; width: 1.125rem; height: 1.125rem; }
+.customer-icon::before, .customer-icon::after { content: ""; position: absolute; }
+.customer-icon-nfc { background: radial-gradient(circle at 22% 50%, currentColor 1.5px, transparent 2px); }
+.customer-icon-nfc::before, .customer-icon-nfc::after {
+    border-right: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+.customer-icon-nfc::before { inset: .03rem .06rem; }
+.customer-icon-nfc::after { inset: .23rem .31rem .23rem .12rem; }
+.customer-icon-notifications::before {
+    inset: .09rem .16rem .25rem;
+    border: 1.5px solid currentColor;
+    border-radius: 48% 48% .17rem .17rem;
+}
+.customer-icon-notifications::after {
+    inset: auto .42rem .04rem;
+    height: .12rem;
+    border-radius: 0 0 .25rem .25rem;
+    background: currentColor;
+}
+.customer-icon-home::before {
+    left: .22rem;
+    top: .15rem;
+    width: .68rem;
+    height: .68rem;
+    border-top: 1.5px solid currentColor;
+    border-left: 1.5px solid currentColor;
+    border-radius: .1rem;
+    transform: rotate(45deg);
+}
+.customer-icon-home::after {
+    left: .2rem;
+    bottom: .04rem;
+    width: .725rem;
+    height: .56rem;
+    border: 1.5px solid currentColor;
+    border-top: 0;
+    border-radius: 0 0 .15rem .15rem;
+}
+.customer-icon-map::before {
+    width: .72rem;
+    height: .72rem;
+    left: .13rem;
+    top: .04rem;
+    border: 1.5px solid currentColor;
+    border-radius: 52% 52% 52% .12rem;
+    transform: rotate(-45deg);
+}
+.customer-icon-map::after {
+    width: .245rem;
+    height: .245rem;
+    left: .44rem;
+    top: .35rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+.customer-icon-profile::before {
+    width: .45rem;
+    height: .45rem;
+    left: .25rem;
+    top: 0;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+.customer-icon-profile::after {
+    width: .93rem;
+    height: .42rem;
+    left: .02rem;
+    bottom: 0;
+    border: 1.5px solid currentColor;
+    border-radius: .55rem .55rem .18rem .18rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    .customer-nav-indicator { view-transition-name: customer-nav-indicator; }
+    ::view-transition-old(root) { animation: none; opacity: 0; }
+    ::view-transition-new(root) { animation: none; }
+    ::view-transition-group(customer-nav-indicator) { animation-duration: .25s; }
+}

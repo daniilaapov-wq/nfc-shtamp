@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% set customer_tab = {'/account': 'home', '/notifications': 'notifications', '/nfc': 'nfc', '/nfc-demo': 'nfc', '/map': 'map', '/profile': 'profile'}.get(request.url.path) %}
 <html lang="ru" data-theme="{{
     request.cookies.get('theme', 'light')
     if request.cookies.get('theme', 'light') in ['light', 'dark']
@@ -6,183 +7,74 @@
 }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Лояльность{% endblock %}></title>
-
-    <!-- Тема до первой отрисовки: если cookie ещё нет — учитываем системную -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{% block title %}Кофейная карта{% endblock %}</title>
     <script>
-        (function () {
-            const has = document.cookie.split(';')
-                .some(c => c.trim().startsWith('theme='));
-            if (!has && window.matchMedia &&
-                window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
+        document.documentElement.dataset.js = '';
+        const hasSavedTheme = document.cookie.split(';').some(cookie => cookie.trim().startsWith('theme='));
+        if (!hasSavedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.dataset.theme = 'dark';
+        }
     </script>
-
-    <style>
-        /* === ТЕМЫ === */
-        html[data-theme="light"] {
-            --bg: #f5f5f5;
-            --card-bg: #ffffff;
-            --nav-bg: #ffffff;
-            --text: #222222;
-            --text-muted: #666666;
-            --border: #e5e7eb;
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --secondary: #6b7280;
-            --secondary-hover: #4b5563;
-            --input-bg: #ffffff;
-            --input-border: #d1d5db;
-            --code-bg: #f3f4f6;
-            --th-bg: #f9fafb;
-            --alert-success-bg: #dcfce7;
-            --alert-success-text: #166534;
-            --alert-error-bg: #fee2e2;
-            --alert-error-text: #991b1b;
-            --alert-info-bg: #dbeafe;
-            --alert-info-text: #1e40af;
-            --shadow: 0 1px 3px rgba(0, 0, 0, .08);
-        }
-        html[data-theme="dark"] {
-            --bg: #0f172a;
-            --card-bg: #1e293b;
-            --nav-bg: #1e293b;
-            --text: #e2e8f0;
-            --text-muted: #94a3b8;
-            --border: #334155;
-            --primary: #3b82f6;
-            --primary-hover: #60a5fa;
-            --secondary: #475569;
-            --secondary-hover: #64748b;
-            --input-bg: #0f172a;
-            --input-border: #334155;
-            --code-bg: #334155;
-            --th-bg: #0f172a;
-            --alert-success-bg: #14532d;
-            --alert-success-text: #bbf7d0;
-            --alert-error-bg: #7f1d1d;
-            --alert-error-text: #fecaca;
-            --alert-info-bg: #1e3a8a;
-            --alert-info-text: #bfdbfe;
-            --shadow: 0 1px 3px rgba(0, 0, 0, .4);
-        }
-
-        /* === БАЗА === */
-        * { box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            max-width: 900px; margin: 0 auto; padding: 20px;
-            background: var(--bg); color: var(--text);
-            transition: background-color .2s, color .2s;
-        }
-        nav {
-            background: var(--nav-bg); padding: 12px 20px; border-radius: 8px;
-            margin-bottom: 20px; display: flex; justify-content: space-between;
-            align-items: center; box-shadow: var(--shadow);
-            transition: background-color .2s, color .2s;
-        }
-        nav a { color: var(--primary); text-decoration: none; margin-right: 16px; }
-        nav a:hover { text-decoration: underline; }
-
-        .card {
-            background: var(--card-bg); padding: 24px; border-radius: 8px;
-            box-shadow: var(--shadow); margin-bottom: 16px;
-            transition: background-color .2s, color .2s;
-        }
-
-        .btn {
-            display: inline-block; padding: 10px 16px; background: var(--primary);
-            color: #fff; border: none; border-radius: 6px; cursor: pointer;
-            text-decoration: none; font-size: 14px;
-        }
-        .btn:hover { background: var(--primary-hover); }
-        .btn-secondary { background: var(--secondary); }
-        .btn-secondary:hover { background: var(--secondary-hover); }
-        .btn:disabled { opacity: .5; cursor: not-allowed; }
-
-        input, select {
-            padding: 8px 12px; border: 1px solid var(--input-border);
-            border-radius: 6px; font-size: 14px; width: 100%;
-            margin-bottom: 12px; background: var(--input-bg); color: var(--text);
-        }
-        label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 4px; }
-
-        .alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
-        .alert-success { background: var(--alert-success-bg); color: var(--alert-success-text); }
-        .alert-error   { background: var(--alert-error-bg);   color: var(--alert-error-text); }
-        .alert-info    { background: var(--alert-info-bg);    color: var(--alert-info-text); }
-
-        .stamps { font-size: 56px; font-weight: bold; color: var(--primary); text-align: center; }
-
-        table { width: 100%; border-collapse: collapse; }
-        th, td {
-            padding: 8px 12px; text-align: left;
-            border-bottom: 1px solid var(--border); font-size: 14px;
-        }
-        th { font-weight: 600; background: var(--th-bg); }
-
-        code {
-            background: var(--code-bg); color: var(--text);
-            padding: 2px 6px; border-radius: 4px; font-size: 13px;
-        }
-        .token-url { word-break: break-all; }
-
-        .theme-toggle {
-            padding: 6px 12px; font-size: 16px; line-height: 1;
-            margin-right: 8px; min-width: 40px;
-        }
-    </style>
+    <style>{% include 'loyalty.css' %}</style>
+    {% if customer_tab %}<style>{% include 'customer_nav.css' %}</style>{% endif %}
+    {% block page_styles %}{% endblock %}
 </head>
-<body>
-    <nav>
-        <div>
-            <strong>⭐ Loyalty</strong>
-            {% if request.session.get('user_id') %}
-                <a href="/account" style="margin-left:16px;">Мои штампы</a>
+<body{% if customer_tab %} class="with-customer-nav"{% endif %}>
+    <header class="site-header">
+        <nav class="site-nav wrap" aria-label="Главная навигация">
+            <a class="brand" href="/">
+                <span class="brand-mark" aria-hidden="true"></span>
+                KASO COFFEE
+            </a>
+            {% if (request.session.get('user_id') and not customer_tab) or request.session.get('is_admin') %}
+            <div class="nav-pages">
+                {% if request.session.get('user_id') and not customer_tab %}
+                <a class="nav-link" href="/account"{% if request.url.path == '/account' %} aria-current="page"{% endif %}>Бонусная карта</a>
+                {% endif %}
+                {% if request.session.get('is_admin') %}
+                <a class="nav-link" href="/admin"{% if request.url.path == '/admin' %} aria-current="page"{% endif %}>Админка</a>
+                {% endif %}
+            </div>
             {% endif %}
-            {% if request.session.get('is_admin') %}
-                <a href="/admin" style="margin-left:16px;">Админка</a>
-            {% endif %}
-        </div>
-        <div style="display:flex; align-items:center;">
-            <button id="themeToggle" class="btn btn-secondary theme-toggle"
-                    onclick="toggleTheme()" title="Переключить тему">🌙</button>
-            {% if request.session.get('user_id') or request.session.get('is_admin') %}
-                <form method="post" action="/logout" style="display:inline; margin:0;">
-                    <button class="btn btn-secondary"
-                            style="padding:6px 12px; font-size:13px;">Выйти</button>
+            <div class="nav-actions">
+                <button id="themeToggle" class="btn theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false">Тема</button>
+                {% if request.session.get('user_id') or request.session.get('is_admin') %}
+                {% if not customer_tab or not request.session.get('user_id') %}
+                <form method="post" action="/logout">
+                    <button class="btn btn-secondary" type="submit">Выйти</button>
                 </form>
-            {% else %}
-                <a href="/login">Войти</a>
-            {% endif %}
-        </div>
+                {% endif %}
+                {% elif request.url.path != '/login' %}
+                <a class="nav-link" href="/login">Войти</a>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+    <main class="wrap">
+        {% block content %}{% endblock %}
+    </main>
+    {% if customer_tab %}
+    <nav class="customer-nav" aria-label="Разделы бонусной карты" data-active="{{ customer_tab }}">
+        <span class="customer-nav-indicator" aria-hidden="true"></span>
+        {% for key, path, title in [('home', '/account', 'Главная'), ('notifications', '/notifications', 'Уведомления'), ('nfc', '/nfc', 'NFC'), ('map', '/map', 'Карта'), ('profile', '/profile', 'Профиль')] %}
+        <a href="{{ path }}"{% if key == 'notifications' %} class="customer-nav-bell" aria-label="{{ title }}"{% endif %}{% if customer_tab == key %} aria-current="page"{% endif %}>
+            <span class="customer-icon customer-icon-{{ key }}" aria-hidden="true"></span>
+            <span class="customer-nav-label">{{ title }}</span>
+        </a>
+        {% endfor %}
     </nav>
-    {% block content %}{% endblock %}
-
+    {% endif %}
     <script>
-        function currentTheme() {
-            return document.documentElement.getAttribute('data-theme') || 'light';
-        }
-        function updateToggleIcon(t) {
-            const btn = document.getElementById('themeToggle');
-            if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
-        }
-        function setTheme(t) {
-            document.documentElement.setAttribute('data-theme', t);
-            // Запоминаем на 1 год
-            document.cookie = 'theme=' + t + '; path=/; max-age=' +
-                              (60 * 60 * 24 * 365) + '; SameSite=Lax';
-            updateToggleIcon(t);
-        }
-        function toggleTheme() {
-            setTheme(currentTheme() === 'dark' ? 'light' : 'dark');
-        }
-        // Выставить правильную иконку на старте (после того как DOM готов)
-        document.addEventListener('DOMContentLoaded', function () {
-            updateToggleIcon(currentTheme());
+        const themeToggle = document.getElementById('themeToggle');
+        const themeRoot = document.documentElement;
+        themeToggle.setAttribute('aria-pressed', themeRoot.dataset.theme === 'dark');
+        themeToggle.addEventListener('click', () => {
+            const dark = themeRoot.dataset.theme !== 'dark';
+            const theme = dark ? 'dark' : 'light';
+            themeRoot.dataset.theme = theme;
+            themeToggle.setAttribute('aria-pressed', dark);
+            document.cookie = 'theme=' + theme + '; path=/; max-age=31536000; SameSite=Lax';
         });
     </script>
 </body>

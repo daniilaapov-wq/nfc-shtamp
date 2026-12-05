@@ -39,11 +39,16 @@ def redeem(token: str, request: Request, db: Session = Depends(get_db)):
         db.rollback()
         return RedirectResponse("/account?redeem=already_used", status_code=303)
 
-    user = db.query(User).filter(User.id == token_obj.user_id).first()
-    if user:
-        user.total_stamps += token_obj.stamps_amount
+    db.execute(
+        update(User).where(User.id == token_obj.user_id)
+        .values(total_stamps=User.total_stamps + token_obj.stamps_amount)
+    )
     db.commit()
 
+    request.session["nfc_award"] = {
+        "user_id": token_obj.user_id,
+        "quantity": token_obj.stamps_amount,
+    }
     return RedirectResponse(
         f"/account?redeem=ok&amount={token_obj.stamps_amount}"
         f"&credited_to={token_obj.user_id}",

@@ -1,12 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Мои штампы{% endblock %}
+{% block title %}Кофейная карта{% endblock %}
 {% block content %}
 
-{% if redeem == 'ok' and credited_to == user.id %}
-    <div class="alert alert-success">✅ Начислено {{ amount }} штамп(ов)!</div>
-{% elif redeem == 'ok' %}
+<header class="page-heading">
+    <h1>Кофейная карта</h1>
+    <p class="muted">{{ user.email }}</p>
+</header>
+
+{% if nfc_award and nfc_award.user_id == user.id %}
+    <div class="alert alert-success nfc-confirmation" role="status">
+        <span class="nfc-confirmation-mark" aria-hidden="true">✓</span>
+        <div><strong>Покупка отмечена на карте</strong><p>Добавлено отметок: {{ nfc_award.quantity }}</p></div>
+    </div>
+{% elif nfc_award %}
     <div class="alert alert-info">
-        {{ amount }} штамп(ов) начислено другому пользователю. Ваш баланс ниже.
+        Покупка отмечена на карте другого клиента.
     </div>
 {% elif redeem == 'already_used' %}
     <div class="alert alert-error">Эта ссылка уже была использована.</div>
@@ -16,18 +24,41 @@
     <div class="alert alert-error">Ссылка недействительна.</div>
 {% endif %}
 
-<div class="card">
-    <h2>Личный кабинет</h2>
-    <p style="color:#666; font-size:14px;">{{ user.email }}</p>
-    <div class="stamps">{{ user.total_stamps }}</div>
-    <p style="text-align:center; color:#666;">Всего штампов</p>
-</div>
+<div class="wallet-grid">
+    <section class="stamp-balance" aria-labelledby="coffee-reward-title"
+             data-progress="{{ rewards.progress }}" data-gifts="{{ rewards.available }}">
+        <div class="balance-header">
+            <h2 id="coffee-reward-title">Пятый напиток<br>в подарок</h2>
+            <span class="coffee-cup ticket-cup" aria-hidden="true"></span>
+        </div>
+        <ol class="stamp-slots" aria-hidden="true">
+            {% for number in range(1, paid_per_gift + 1) %}
+            <li class="stamp-slot{% if number <= rewards.progress %} is-filled{% endif %}">
+                {% if number <= rewards.progress %}<span class="stamp-check">✓</span>{% else %}{{ number }}{% endif %}
+            </li>
+            {% endfor %}
+            <li class="stamp-slot stamp-gift{% if rewards.available %} is-ready{% endif %}">
+                <span class="coffee-cup"></span>
+            </li>
+        </ol>
+        <div class="coffee-progress">
+            <strong>Оплачено {{ rewards.progress }} из {{ paid_per_gift }}</strong>
+            {% if rewards.available %}
+            <span class="gift-ready">{% if rewards.available == 1 %}Подарок готов{% else %}Готово подарков: {{ rewards.available }}{% endif %}</span>
+            {% else %}
+            <span>До подарка {{ rewards.remaining }} {{ 'напиток' if rewards.remaining == 1 else 'напитка' }}</span>
+            {% endif %}
+        </div>
+    </section>
 
-<div class="card">
-    <h3>Как получить штампы?</h3>
-    <p style="font-size:14px;">
-        После оформления заказа сотрудник выдаст вам NFC-метку.
-        Приложите телефон к метке — штампы начислятся автоматически.
-    </p>
+    <details class="wallet-help">
+        <summary>Как забрать подарок</summary>
+        <ol class="wallet-steps" role="list">
+            <li><strong>Отметьте покупку</strong><p>После оплаты попросите бариста показать NFC-метку.</p></li>
+            <li><strong>Копите отметки</strong><p>Поднесите телефон к метке и откройте ссылку. Каждый оплаченный напиток добавляет отметку.</p></li>
+            <li><strong>Покажите карту бариста</strong><p>После четырёх отметок бариста выдаст подарочный напиток.</p></li>
+        </ol>
+        <a class="btn btn-secondary nfc-demo-link" href="/nfc-demo">Посмотреть, как работает NFC</a>
+    </details>
 </div>
 {% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Как работает NFC · KASO COFFEE{% endblock %}
+{% block page_styles %}<style>{% include 'nfc_demo.css' %}</style>{% endblock %}
+{% block content %}
+<header class="page-heading nfc-demo-heading">
+    <h1>Как работает NFC</h1>
+    <p class="muted">Демо начисления на кофейную карту. Ваш баланс останется прежним.</p>
+</header>
+
+<section class="nfc-demo" id="nfc-demo" data-step="0" aria-label="Демонстрация NFC">
+    <div class="nfc-demo-scene" aria-hidden="true">
+        <div class="demo-phone">
+            <div class="demo-phone-screen">
+                <span class="demo-phone-camera"></span>
+                <span class="demo-phone-brand">KASO COFFEE</span>
+                <div class="demo-phone-card">
+                    <span>Бонусная карта</span>
+                    <strong><span data-demo-count>3</span> <small>из 4</small></strong>
+                    <div class="demo-phone-stamps">
+                        <span class="demo-paid">✓</span><span class="demo-paid">✓</span><span class="demo-paid">✓</span>
+                        <span data-demo-stamp>4</span><span class="demo-phone-gift"><i class="coffee-cup"></i></span>
+                    </div>
+                </div>
+                <div class="demo-phone-notice" data-demo-notice hidden>
+                    <strong>Метка обнаружена</strong>
+                    <span>Открыть ссылку KASO COFFEE</span>
+                </div>
+                <div class="demo-phone-result" data-demo-result hidden>Подарок готов</div>
+            </div>
+        </div>
+        <span class="demo-contact-rings"></span>
+        <div class="demo-stamper"><span>NFC</span></div>
+    </div>
+
+    <div class="nfc-demo-panel">
+        <ol class="demo-steps">
+            <li aria-current="step"><span>1</span>Поднести печать</li>
+            <li><span>2</span>Открыть ссылку</li>
+            <li><span>3</span>Получить отметку</li>
+        </ol>
+        <div class="demo-feedback" role="status">
+            <h2 data-demo-title>Поднесите телефон к печати</h2>
+            <p class="muted" data-demo-detail>Бариста подносит NFC-печать к вашему телефону после оплаты.</p>
+        </div>
+        <button type="button" class="btn demo-action" data-demo-action hidden>Поднести печать</button>
+        <noscript><p class="muted">Для интерактивного демо включите JavaScript.</p></noscript>
+    </div>
+</section>
+<script>
+    (() => {
+        const demo = document.getElementById('nfc-demo');
+        const action = demo.querySelector('[data-demo-action]');
+        const title = demo.querySelector('[data-demo-title]');
+        const detail = demo.querySelector('[data-demo-detail]');
+        const count = demo.querySelector('[data-demo-count]');
+        const stamp = demo.querySelector('[data-demo-stamp]');
+        const notice = demo.querySelector('[data-demo-notice]');
+        const result = demo.querySelector('[data-demo-result]');
+        const steps = demo.querySelectorAll('.demo-steps li');
+        const screens = [
+            ['Поднесите телефон к печати', 'Бариста подносит NFC-печать к вашему телефону после оплаты.', 'Поднести печать'],
+            ['Откройте ссылку с метки', 'Телефон считывает метку и предлагает открыть кофейную карту.', 'Открыть ссылку'],
+            ['Четвёртая отметка добавлена', 'На карте 4 из 4. Следующий напиток — в подарок.', 'Повторить демо'],
+        ];
+        let step = 0;
+        action.hidden = false;
+        action.addEventListener('click', () => {
+            step = (step + 1) % screens.length;
+            demo.dataset.step = step;
+            const [heading, description, label] = screens[step];
+            title.textContent = heading;
+            detail.textContent = description;
+            action.textContent = label;
+            notice.hidden = step !== 1;
+            result.hidden = step !== 2;
+            count.textContent = step === 2 ? '4' : '3';
+            stamp.textContent = step === 2 ? '✓' : '4';
+            steps.forEach((item, index) => {
+                if (index === step) item.setAttribute('aria-current', 'step');
+                else item.removeAttribute('aria-current');
+            });
+        });
+    })();
+</script>
+{% endblock %}
