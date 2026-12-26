@@ -38,6 +38,18 @@ class StampToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class NfcStationToken(Base):
+    """One shared, single-use token carried by the barista NFC tag."""
+
+    __tablename__ = "nfc_station_tokens"
+
+    token: Mapped[str] = mapped_column(String, primary_key=True)
+    status: Mapped[str] = mapped_column(String, default="active", index=True)
+    used_by_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class DrinkGift(Base):
     __tablename__ = "drink_gifts"
 

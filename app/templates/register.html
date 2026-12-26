@@ -3,6 +3,7 @@
 {% block auth_title %}Регистрация{% endblock %}
 {% block auth_form %}
 <form method="post" action="/register">
+    <input type="hidden" name="next" value="{{ next|default('/account') }}">
     <div class="field-group">
         <div class="field">
             <label for="email">Email</label>
@@ -19,5 +20,5 @@
 </form>
 {% endblock %}
 {% block auth_footer %}
-<p class="auth-switch">Уже есть аккаунт? <a class="text-action" href="/login">Войти</a></p>
+<p class="auth-switch">Уже есть аккаунт? <a class="text-action" href="/login?next={{ next|urlencode }}">Войти</a></p>
 {% endblock %}

@@ -8,3 +8,4 @@ venv/
 *.db
 *.db-*
 *.sqlite*
+firmware/LoyaltyDock/dock_secrets.h

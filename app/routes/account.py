@@ -7,7 +7,7 @@ from sqlalchemy import Integer, literal, select, union_all
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import DrinkGift, StampToken, User
+from ..models import DrinkGift, NfcStationToken, StampToken, User
 from ..rewards import PAID_DRINKS_PER_GIFT, get_rewards
 
 router = APIRouter()
@@ -60,5 +60,8 @@ def _loyalty_events(db: Session, user_id: str):
     gifts = select(DrinkGift.issued_at.label("occurred_at"), literal(None, Integer).label("quantity")).where(
         DrinkGift.user_id == user_id,
     )
-    events = union_all(purchases, gifts).subquery()
+    nfc_stamps = select(NfcStationToken.used_at.label("occurred_at"), literal(1, Integer).label("quantity")).where(
+        NfcStationToken.used_by_id == user_id, NfcStationToken.status == "used",
+    )
+    events = union_all(purchases, gifts, nfc_stamps).subquery()
     return db.execute(select(events).order_by(events.c.occurred_at.desc()).limit(30)).all()

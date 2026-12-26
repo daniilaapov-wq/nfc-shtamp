@@ -11,9 +11,15 @@ router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
 
 
+def _safe_next(value: str | None) -> str:
+    if value and value.startswith("/") and not value.startswith("//") and "\\" not in value:
+        return value
+    return "/account"
+
+
 @router.get("/login")
 def login_form(request: Request):
-    nxt = request.query_params.get("next", "/account")
+    nxt = _safe_next(request.query_params.get("next"))
     return templates.TemplateResponse(
         request, "login.html", {"next": nxt}
     )
@@ -27,6 +33,7 @@ def login(
     next: str = Form("/account"),
     db: Session = Depends(get_db),
 ):
+    next = _safe_next(next)
     user = db.query(User).filter(User.email == email).first()
     if not user or not verify_password(password, user.password_hash):
         return templates.TemplateResponse(
@@ -41,7 +48,8 @@ def login(
 
 @router.get("/register")
 def register_form(request: Request):
-    return templates.TemplateResponse(request, "register.html", {})
+    nxt = _safe_next(request.query_params.get("next"))
+    return templates.TemplateResponse(request, "register.html", {"next": nxt})
 
 
 @router.post("/register")
@@ -49,20 +57,22 @@ def register(
     request: Request,
     email: str = Form(...),
     password: str = Form(...),
+    next: str = Form("/account"),
     db: Session = Depends(get_db),
 ):
+    next = _safe_next(next)
     if db.query(User).filter(User.email == email).first():
         return templates.TemplateResponse(
             request,
             "register.html",
-            {"error": "Email уже зарегистрирован"},
+            {"error": "Email уже зарегистрирован", "next": next},
             status_code=400,
         )
     user = User(email=email, password_hash=hash_password(password))
     db.add(user)
     db.commit()
     request.session["user_id"] = user.id
-    return RedirectResponse("/account", status_code=303)
+    return RedirectResponse(next, status_code=303)
 
 
 @router.post("/logout")

@@ -18,5 +18,5 @@
 </form>
 {% endblock %}
 {% block auth_footer %}
-<p class="auth-switch">Нет аккаунта? <a class="text-action" href="/register">Зарегистрироваться</a></p>
+<p class="auth-switch">Нет аккаунта? <a class="text-action" href="/register?next={{ next|urlencode }}">Зарегистрироваться</a></p>
 {% endblock %}
