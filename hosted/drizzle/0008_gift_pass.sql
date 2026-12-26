@@ -1,0 +1,1 @@
+CREATE TABLE gift_pass(client TEXT PRIMARY KEY REFERENCES customers(id), code TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL, issuedAtStart INTEGER NOT NULL);

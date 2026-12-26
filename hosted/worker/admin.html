@@ -1,0 +1,638 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#140e10"><title>Админ-панель KASO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff4ea;background:#140e10;font:16px/1.45 system-ui;color-scheme:dark}main,nav{max-width:1080px;margin:auto;padding:0 20px}header{border-bottom:1px solid #40292e;background:#1e1316}nav,.line,.person,.actions{display:flex;align-items:center;gap:12px}nav{height:74px}nav img{width:68px}nav a{margin-left:auto;color:#ffc2cb;text-decoration:none}h1{font-size:clamp(28px,5vw,39px);line-height:1.12;letter-spacing:-.04em;margin:24px 0 16px}h2{font-size:19px;margin:0}small,.muted{color:#d2baba;font-size:14px}button,input{font:inherit;color:inherit;background:#382329;border:1px solid #56363d;border-radius:13px;padding:12px;min-height:46px}button{cursor:pointer;font-weight:650;font-size:14px;line-height:1.25;min-height:38px;padding:8px 12px;border-radius:10px;touch-action:manipulation}
+button:focus-visible{outline:2px solid #ffc7cf;outline-offset:2px}
+@media(pointer:coarse){button{min-height:42px}}button:hover,.selected{border-color:#f6acb7;background:#48252f}button:disabled{opacity:.42;cursor:default}.primary{background:#ffb7c3;color:#36111a;border:0}.primary:hover{background:#ffcfda}.stats,.columns{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.stats div,section,dialog{background:#23171a;border:1px solid #40292e;border-radius:20px;padding:20px}.stats div:first-child{background:linear-gradient(115deg,#762336,#4e1623)}.stats b{font-size:32px;display:block}.columns{grid-template-columns:1fr 1.15fr;margin:18px 0 60px;align-items:start}.columns section{min-width:0}.line{justify-content:space-between}input{width:100%;margin:16px 0 8px;background:#160e10}.person{width:100%;margin:4px 0;text-align:left;justify-content:space-between;font-size:14px;gap:6px;min-height:42px}.person span{color:#ffc0cc;white-space:nowrap}.pass{background:linear-gradient(110deg,#772036,#4b1721);padding:19px;border-radius:16px;margin:16px 0}.stamps{display:flex;gap:8px;margin:16px 0}.stamps b{flex:1;display:grid;place-items:center;aspect-ratio:1;border:1px dashed #e79caa;border-radius:13px;font-size:20px}.lit{color:#40111d;background:#ffd1d6}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.actions button{font-size:14px;padding:8px 6px;height:100%}article{padding:12px 0;border-top:1px solid #493036}article small{display:block}dialog{color:inherit;width:min(92vw,400px)}dialog::backdrop{background:#090306be}#msg{color:#ffbdc7;font-weight:600}#msg:empty{display:none}[hidden]{display:none!important}
+@media(max-width:740px){main,nav{padding:0 12px}.columns{grid-template-columns:1fr}.stats{gap:6px}.stats div{padding:12px 8px;border-radius:14px}.stats small{font-size:12px}.stats b{font-size:25px}section{padding:14px}nav{height:70px;font-size:14px;gap:8px}nav img{width:55px}nav button{padding:7px}.actions button{font-size:13px;padding:7px 4px}.line{gap:6px;flex-wrap:wrap}nav button{font-size:13px}.person{padding:8px;font-size:13px}#list{max-height:254px;overflow:auto}}
+
+#tiers .rateField{display:block;position:relative;margin:16px 0 8px;font-variant-numeric:tabular-nums}
+#tiers .rateField input{display:block;margin:0;padding-right:36px;font-variant-numeric:tabular-nums}
+#tiers .rateField span{position:absolute;top:50%;transform:translateY(-50%);left:calc(16px + var(--digits));pointer-events:none;color:#ffc2cb}
+#loyal #program{order:-1}
+#policy .switch{display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px;font-weight:700}
+#policy #pointsEnabled{appearance:none;display:block;width:46px;height:26px;min-height:0;border:0;border-radius:20px;margin:0;padding:3px;background:#645057;cursor:pointer}
+#pointsEnabled:before{content:'';display:block;border-radius:50%;width:20px;height:20px;background:white;transition:transform .18s}
+#policy #pointsEnabled:checked{background:#ffb7c3}
+#pointsEnabled:checked:before{background:#40121c;transform:translateX(20px)}
+#policy select{width:100%;margin:8px 0}
+#policy small{line-height:1.45;display:block}
+#policy fieldset{border:0;padding:0;min-width:0;margin:20px 0}
+#policy [hidden],#points[hidden]{display:none!important}
+#policy .primary{width:100%;margin-top:16px}
+#slots{grid-template-columns:repeat(auto-fit,minmax(34px,1fr))}
+#serviceTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+#serviceTools button{flex:1 0 auto;padding:10px;font-size:14px}
+#serviceTools [aria-pressed=true],#serviceTools #incoming{background:#ffcad1;color:#3b121c}
+#serviceTools [hidden]{display:none}
+#queueCards section.freshOrder{border-color:#ffb4be;background:linear-gradient(145deg,#59212c,#271619);box-shadow:inset 4px 0 #ffb4be}
+#giveDialog{width:min(90vw,390px);margin:auto}
+#giftDigits{font-size:30px;text-align:center;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+#giveMessage{margin:12px 0}
+</style>
+<header><nav><img src="/photos/mark-v1.png" alt="KASO"><strong>Управление</strong><a href="/account">В KASO</a><form method="post" action="/logout"><button>Выйти</button></form></nav></header>
+<main><h1>Управление KASO</h1><style>
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}#tabs button{padding:7px 12px;font-size:14px}
+#rewardsList{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#rewardsList button{font-size:13px;padding:6px 10px}
+@media(max-width:540px){
+ #tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ #tabs button{grid-column:span 2;font-size:13px;padding:7px 2px}
+ #tabs button:nth-child(n+4){grid-column:span 3}
+ #period button{flex:1;padding:7px 4px;font-size:13px}
+}
+@media(max-width:350px){#tabs button{font-size:12px}nav{gap:5px;font-size:12px}nav img{width:43px}}
+#reports .stats{margin:18px 0}#reports .stats div{min-width:0;overflow-wrap:anywhere}
+#offers input,#points input{margin:5px 0 12px}.pass{overflow-wrap:anywhere}#points{border-top:1px solid #553338;padding-top:16px}
+</style>
+<style>
+#tabs button:nth-child(n){grid-column:span 2}
+#subCRM{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+#subCRM button{font-size:13px;border-radius:20px}
+select,textarea{width:100%;font:inherit;padding:10px;border:1px solid #68404a;border-radius:12px;background:#180f12;color:inherit;margin:8px 0}
+#barChart{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;text-align:center;margin:22px 0}
+#barChart i{display:block;background:linear-gradient(#ffbd9d,#ab3d58);border-radius:8px 8px 3px 3px;margin:6px auto;width:75%;max-width:60px}
+#barChart small{font-size:12px}
+#queueCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px;margin:14px 0}
+#queueCards section{overflow-wrap:anywhere}
+#queueCards button{margin:4px 6px 0 0}
+#queueCards strong,#todayHint{color:#ffbf90}
+#list .person{display:block;overflow-wrap:anywhere;padding:11px}
+#list .person span{display:block;white-space:normal;margin-top:4px;font-size:13px}
+#profileCRM{margin:14px 0;overflow-wrap:anywhere}
+#profileCRM summary{cursor:pointer;padding:9px 0;color:#ffbdc7}
+#profileCRM input{margin:5px 0 10px}
+#panelMsg:not(:empty){position:sticky;top:8px;background:#713046;padding:12px;border-radius:12px;z-index:4}
+#automation{max-width:630px}
+#automation label{display:block}
+#automation input{margin:6px 0 14px}
+</style>
+<div id="tabs"><button class="primary">Главная</button><button>CRM</button><button>Заказы</button><button>Аналитика</button><button>Лояльность</button><button>NFC</button></div>
+<div id="serviceTools"><button type="button" id="orderSound" aria-pressed="false">Включить звук</button>
+<button type="button" id="openGift">Выдать по коду</button><button type="button" hidden id="incoming"></button></div>
+<dialog id="giveDialog" aria-labelledby="giveTitle"><form id="giveForm"><h2 id="giveTitle">Напиток в подарок</h2>
+<label>Код с экрана клиента<input id="giftDigits" inputmode="numeric" pattern="[0-9]{6}" maxlength="7" placeholder="000000" autocomplete="off" required></label>
+<p id="giveMessage" role="status">При подтверждении спишется один подарок.</p>
+<div class="line"><button type="button" id="closeGive">Закрыть</button><button id="submitGive" class="primary">Выдать</button></div></form></dialog>
+<p role="status" id="panelMsg"></p>
+<div id="dash">
+<div class="stats"><div><small>Заказы сегодня</small><b id="numToday">—</b></div><div><small>Выручка, ₽</small><b id="sumToday">—</b></div><div><small>В работе</small><b id="pendingCount">—</b></div></div>
+<div class="columns"><section><div class="line"><h2>Оплаченные заказы</h2><small>7 дней · МСК</small></div><div id="barChart"></div><small id="todayHint"></small></section>
+<section><div class="line"><h2>Очередь</h2><button id="goOrders">Все заказы →</button></div><div id="previewOrders"></div></section></div></div>
+<div id="subCRM" hidden><button>Клиенты</button><button>Маркетинг</button><button>Автоматизация</button></div>
+<section id="queue" hidden><div class="line"><h2>Заказы</h2><button id="refreshOrders">Обновить</button></div>
+<p class="muted">Заказы с сайта появляются автоматически. Для Telegram укажи номер из сообщения, чтобы принять заказ.</p>
+<div class="line"><input id="telegramId" placeholder="Номер из Telegram" maxlength="13"><button id="takeTelegram">Принять</button></div>
+<select id="stageFilter" aria-label="Статус заказа"><option value="0">В работе</option><option value="1">Новые</option><option value="2">Приняты</option><option value="3">Готовятся</option><option value="4">Готовы</option><option value="5">Выданы</option></select><div id="queueCards"></div></section>
+<section id="automation" hidden><h2>Автоматические предложения</h2><p class="muted">0 отключает правило. Начисления за покупки действуют после подтверждения оплаты. Скидки не складываются, действует большая.</p>
+<form id="ruleForm"><label>Первая покупка · баллы<input type="number" min="0" max="10000" required id="firstGift" placeholder="30"></label>
+<label>Десятая покупка · подарок в баллах<input type="number" min="0" max="10000" required id="tenth"></label>
+<label>День рождения · баллы при открытии кабинета в этот день по Москве<input type="number" min="0" max="10000" required id="bday"></label>
+<label>Возврат после 14 дней без покупок · скидка, %<input type="number" min="0" max="100" required id="winback"></label>
+<button class="primary">Сохранить правила</button></form></section>
+<div class="columns" hidden id="loyal">
+<section><h2>Подтверждение оплаты</h2><p class="muted">Сверь номер и сумму до подтверждения. Черновики действуют 2 часа. Отметки за напитки выдаются отдельно.</p>
+<input id="saleId" placeholder="Номер заказа без №"><button id="findSale">Найти / обновить</button><div id="salesList"></div></section>
+<section id="program"><form id="policy"><h2>Правила программы</h2>
+<label>Какой напиток бесплатный?<select required id="giftEvery" aria-describedby="giftHint"><option value="2">Каждый 2-й напиток</option><option value="3">Каждый 3-й напиток</option><option value="4">Каждый 4-й напиток</option><option value="5">Каждый 5-й напиток</option><option value="6">Каждый 6-й напиток</option><option value="7">Каждый 7-й напиток</option><option value="8">Каждый 8-й напиток</option><option value="9">Каждый 9-й напиток</option><option value="10">Каждый 10-й напиток</option><option value="11">Каждый 11-й напиток</option><option value="12">Каждый 12-й напиток</option><option value="13">Каждый 13-й напиток</option><option value="14">Каждый 14-й напиток</option><option value="15">Каждый 15-й напиток</option><option value="16">Каждый 16-й напиток</option><option value="17">Каждый 17-й напиток</option><option value="18">Каждый 18-й напиток</option><option value="19">Каждый 19-й напиток</option><option value="20">Каждый 20-й напиток</option></select></label>
+<small id="giftHint"></small>
+<small>Заработанные подарки сохраняются. Оставшиеся штампы засчитываются по новому правилу.</small>
+<label class="switch">Баллы и кешбэк<input id="pointsEnabled" role="switch" type="checkbox"></label>
+<small id="pointsHint"></small>
+<button type="submit" class="primary" id="saveProgram" disabled>Сохранить правила</button>
+<p id="policyMsg" role="status"></p>
+<fieldset id="pointSettings"><label>Лимит списания, %<input id="cap" type="number" min="0" max="100" required></label>
+<h3>Кешбэк по уровням, %</h3><div id="tiers" class="actions"></div>
+<h3>Награды в баллах</h3><small>0 скрывает награду</small><div id="prices"></div>
+<label>Условия акций<input id="terms" maxlength="240"></label></fieldset></form></section></div><div id="nfcTab" hidden>
+<div class="columns" style="margin-bottom:16px">
+<section><h2>Док-станция · ESP32</h2>
+<div class="pass"><strong id="dockState">Проверяем связь…</strong><br><small id="dockTime"></small></div>
+<details><summary>Подключение станции</summary>
+<p>ESP32 + PN532 · POST запросы на <code id="endpoint" style="overflow-wrap:anywhere"></code></p>
+<p>Authorization: Bearer КЛЮЧ<br>Content-Type: application/json</p>
+<p>Каждые 30 секунд<br><code>{"type":"heartbeat"}</code></p>
+<p>Один раз при поднесении метки<br><code>{"type":"scan","uid":"04AB12CD"}</code></p>
+<button id="newKey">Создать ключ</button><div id="keyBox" hidden><p>Сохрани ключ сейчас. Он показывается один раз.</p><input readonly id="dockKey" aria-label="Ключ станции"><button id="hideKey">Скрыть ключ</button></div>
+</details></section>
+<section><h2>Штампы</h2><div id="tags"></div>
+<form id="addTag"><input id="tagName" required maxlength="40" placeholder="Название штампа"><input id="uid" required maxlength="29" placeholder="UID метки"><button class="primary">Добавить штамп</button></form></section></div>
+<section><div class="line"><h2>Журнал NFC</h2><button id="reloadNfc">Обновить</button></div>
+<p class="muted">Последние 50 сканирований. Выбери клиента в разделе «Клиенты», затем подтверди отметку в течение двух минут после сканирования.</p><b id="target"></b><div id="scans"></div></section></div>
+<section id="reports" hidden><div id="period" class="line"><button data-days="1">Сегодня</button><button class="selected" data-days="7">7 дней</button><button data-days="30">30 дней</button></div>
+<div class="stats" id="metrics"></div><small>Период по Москве. Посетители — уникальные клиенты, открывшие кабинет. Посещения и регистрации считаются с запуска аналитики.</small><h3>Топ клиентов за всё время</h3><div id="ranking"></div></section>
+<div id="offers" class="columns" hidden><section><h2>Баннер в личном кабинете</h2><p class="muted">Сообщение появится в кабинете выбранной группы. Промокод действует один раз на аккаунт.</p>
+<form id="campaign"><label>Аудитория<select id="audience"></select></label><label>Заголовок<input required maxlength="60" id="headline"></label><label>Описание<input maxlength="200" id="copyText"></label>
+<label>Промокод · необязательно<input pattern="[A-Za-z0-9_\-]{3,24}" placeholder="KASO20" id="coupon"></label>
+<div class="actions"><label>Баллы<input type="number" min="0" max="10000" value="0" id="award" required></label><label>Срок, дней<input type="number" min="1" max="365" value="7" id="duration" required></label></div>
+<button class="primary">Опубликовать</button></form></section><section><h2>Последние акции</h2><div id="feed"></div></section></div>
+
+<div id="clientsArea" hidden><h2 style="margin-bottom:14px">Клиенты и бонусы</h2>
+<div class="stats"><div><small>Клиенты</small><b id="clients">–</b></div><div><small>Напитки</small><b id="cups">–</b></div><div><small>Подарки</small><b id="gifts">–</b></div></div>
+<p class="muted">За каждые 4 оплаченных напитка клиент получает 1 подарок.</p>
+<div class="columns"><section><div class="line"><h2>Клиенты</h2><button id="refresh">Обновить</button></div>
+<select id="segment" aria-label="Сегмент"></select><input id="search" type="search" placeholder="Имя или телефон" aria-label="Поиск по телефону" autocomplete="off">
+<div id="list">Загрузка…</div><div class="line" id="pager" hidden><button id="prev">Назад</button><button id="next">Далее</button></div></section>
+<section id="detail"><p id="msg" role="status"></p><div id="empty">Выберите клиента, чтобы открыть его карту.</div>
+<div id="card" hidden><h2 id="phone"></h2><div id="profileCRM" hidden><div id="summaryCRM"></div>
+<details><summary>Имя, день рождения, скидка и заметки</summary>
+<form id="personForm"><label>Имя<input id="personName" maxlength="60"></label><label>Дата рождения<input type="date" id="birth"></label><label>Постоянная скидка, %<input id="percent" type="number" min="0" max="100" required></label><label>Заметки бариста · только для персонала<textarea id="notes" rows="3" maxlength="1000"></textarea></label>
+<button class="primary">Сохранить</button></form></details>
+<details><summary>История покупок</summary><div id="receipts"></div><button id="older">Показать ещё</button></details>
+<button id="personal">Персональная акция</button></div><div class="pass"><div class="line"><strong id="giftLabel">Напиток в подарок</strong><b id="progress"></b></div><div class="stamps" id="slots"></div><strong id="available"></strong></div>
+<div class="muted" id="totals"></div><div class="actions"><button data-act="add" class="primary">+1 напиток</button><button data-act="gift" class="primary">Выдать подарок</button><button data-act="remove">−1 напиток</button><button data-act="restore">Отменить выдачу</button></div>
+<form id="points"><h2>Баллы KASO · <span id="balance"></span></h2>
+<input type="number" min="1" max="10000" required id="qty" placeholder="Количество баллов">
+<input id="reason" maxlength="80" required placeholder="Причина · видна клиенту">
+<div class="actions"><button class="primary" value="1">Начислить</button><button value="-1">Списать</button></div>
+<button type="button" id="chooseReward">Выдать награду</button><div id="rewardsList"></div><details><summary>История баллов</summary><div id="entries"></div></details></form>
+<h3>История изменений</h3><div id="log"></div></div></section></div></div></main>
+<dialog id="confirm"><h2 id="question"></h2><p id="recipient"></p><div class="line"><button id="cancel" autofocus>Отмена</button><button id="apply" class="primary">Подтвердить</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id),put=(id,v)=>$(id).textContent=v
+const labels={add:'Начислить отметку',remove:'Снять отметку',gift:'Выдать подарок',restore:'Вернуть подарок на карту'}
+const events={add:'Начислена отметка',remove:'Снята отметка',gift:'Выдан подарок',restore:'Подарок возвращён'}
+let current,offset=0,seq=0,version=0,delay,pending,busy=false
+async function api(path,body){
+ const res=await fetch('/admin/'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Kaso-Admin':'1'},body:JSON.stringify(body)}:{cache:'no-store'})
+ if(res.status===401){location.replace('/login?next=/admin');throw Error('Войдите снова')}
+ const data=await res.json()
+ if(!res.ok)throw Error(data.error||'Обновите страницу')
+ return data
+}
+function show(c){
+ current=c;run(()=>detailsCRM(c));put('rewardsList','');$('points').hidden=!c?.pointsEnabled;if(c?.pointsEnabled)loadWallet(c);const token=++version
+ $('card').hidden=!c;$('empty').hidden=!!c
+ document.querySelectorAll('.person').forEach(b=>b.classList.toggle('selected',b.dataset.id===c?.id))
+ if(!c)return
+ const n=c.progress,g=c.gifts
+ put('giftLabel','Каждый '+(c.goal+1)+'-й в подарок')
+ put('phone',c.phone);put('progress',n+' / '+c.goal);put('available','Доступно подарков · '+g)
+ put('totals','Всего оплачено · '+c.purchased+'   /   Выдано подарков · '+c.issued)
+ $('slots').replaceChildren()
+ for(let i=1;i<=c.goal;i++){const b=document.createElement('b');b.textContent=i<=n?'✓':i;if(i<=n)b.className='lit';$('slots').append(b)}
+ document.querySelectorAll('[data-act]').forEach(b=>b.disabled=busy||({gift:g<1,remove:c.purchased<1||(!n&&!g),restore:!c.issued})[b.dataset.act]===true)
+ put('log','Загрузка…')
+ api('history?id='+encodeURIComponent(c.id)).then(items=>{
+  if(token!==version)return
+  put('log',items.length?'':'Изменений через админку пока нет.')
+  for(const item of items){
+   const el=document.createElement('article'),date=document.createElement('small')
+   el.textContent=events[item.action];date.textContent=new Date(item.created*1000).toLocaleString('ru-RU')+' · Оплачено '+item.paid+' · Выдано '+item.given
+   el.append(date);$('log').append(el)
+  }
+ }).catch(()=>{if(token===version)put('log','Не удалось загрузить историю')})
+}
+async function load(id=current?.id){
+ const token=++seq
+ try{
+  const {stats,items,more}=await api('clients?q='+encodeURIComponent($('search').value)+'&segment='+$('segment').value+'&offset='+offset)
+  if(token!==seq)return
+  for(const k of Object.keys(stats))put(k,stats[k])
+  put('list',items.length?'':'Клиенты не найдены')
+  for(const c of items){
+   const b=document.createElement('button'),v=document.createElement('span')
+   b.className='person';b.dataset.id=c.id;b.textContent=(c.name?c.name+' · ':'')+c.phone+' · '+tierName(c)
+   const gifts=c.gifts
+   v.textContent=c.orders+' зак. · '+moneyCRM(c.spent)+(c.pointsEnabled?' · '+c.balance+' Б · ':' · ')+(gifts?'Подарки '+gifts+' · ':'')+c.progress+'/'+c.goal;b.append(v)
+   b.onclick=()=>{put('msg','');show(c);if(matchMedia('(max-width:740px)').matches)$('detail').scrollIntoView({block:'start'})}
+   $('list').append(b)
+  }
+  $('pager').hidden=!offset&&!more;$('prev').disabled=!offset;$('next').disabled=!more
+  show(items.find(c=>c.id===id))
+ }catch{if(token===seq){show(null);put('list','Не удалось загрузить список. Нажмите «Обновить».')}}
+}
+$('search').oninput=()=>{clearTimeout(delay);seq++;offset=0;show(null);put('list','Поиск…');put('msg','');delay=setTimeout(()=>load(),240)}
+$('refresh').onclick=()=>{put('msg','');load()}
+$('prev').onclick=()=>{offset-=25;load()}
+$('next').onclick=()=>{offset+=25;load()}
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+ if(!current||busy)return
+ const action=b.dataset.act
+ pending={action,goal:current.goal,id:current.id,paid:current.purchased,given:current.issued,operation:crypto.randomUUID()}
+ put('question',labels[action]+'?');put('recipient',current.phone);$('confirm').showModal()
+})
+$('cancel').onclick=()=>$('confirm').close()
+$('apply').onclick=async()=>{
+ if(busy||!pending)return
+ busy=true;$('apply').disabled=true;const op=pending
+ try{await api('bonus',op);put('msg',events[op.action])}
+ catch(e){put('msg',e.message||'Проверьте историю перед повтором')}
+ finally{busy=false;$('apply').disabled=false;$('confirm').close();pending=null;await load(op.id)}
+}
+const node=(tag,value)=>{const e=document.createElement(tag);e.textContent=value;return e}
+const date=t=>new Date(t*1000).toLocaleDateString('ru-RU')
+let period=7,walletBalance
+async function reports(){
+ const days=period,r=await api('reports?days='+days)
+ if(days!==period)return
+ put('metrics','')
+ for(const [label,key] of Object.entries({'Посетители':'visitors','Регистрации':'registrations','Выдачи':'gifts','Отмены выдач':'restored','Начислено баллов':'earned','Списано баллов':'spent'})){
+  const box=node('div','');box.append(node('small',label),node('b',r[key]));$('metrics').append(box)
+ }
+ put('ranking',r.top.length?'':'Пока нет отметок')
+ for(const c of r.top)$('ranking').append(node('article',c.phone+' · '+c.purchased+' напитков'))
+}
+async function feed(){
+ const {config}=await api('sales')
+ for(const key of ['coupon','award'])$(key).disabled=!config.pointsEnabled
+ if(!config.pointsEnabled){$('coupon').value='';$('award').value=0;put('panelMsg','Промокоды на баллы отключены в разделе «Лояльность».')}
+ const data=await api('campaigns')
+ put('feed',data.length?'':'Здесь появятся опубликованные акции')
+ for(const c of data){
+  const box=node('div','');box.className='pass'
+  box.append(node('strong',c.title),node('p',c.body),node('small',segmentsUI[c.audience]||'Персонально'))
+  if(c.code)box.append(node('p',c.code+' · +'+c.amount+' баллов · активаций '+c.uses))
+  if(c.active&&c.ends*1000>Date.now()){
+   const stop=node('button','Завершить')
+   stop.onclick=()=>run(async()=>{if(window.confirm('Завершить акцию «'+c.title+'»?')){await api('stop',{id:c.id});await feed()}})
+   box.append(node('p','До '+date(c.ends)),stop)
+  }else box.append(node('small','Завершена'))
+  $('feed').append(box)
+ }
+}
+async function run(fn){put('panelMsg','');try{await fn()}catch(e){put('panelMsg',e.message)}}
+const tabs=[...$('tabs').children],subs=[...$('subCRM').children]
+const segmentsUI={all:'Все клиенты',regular:'Постоянные · 5+ за 30 дней',fresh:'Новые · 7 дней',sleep:'Засыпающие · 14–30 дней',lost:'Потерянные · более 30 дней',vip:'VIP · свыше 10 000 ₽'}
+for(const [v,t] of Object.entries(segmentsUI)){
+ $('segment').add(new Option(t,v));$('audience').add(new Option(t,v))
+}
+$('segment').onchange=()=>{offset=0;show(null);load()}
+const tierName=c=>['Start','Friend','Family','Legend'][c.orders>=60?3:c.orders>=30?2:c.orders>=10?1:0]
+const stages=['Черновик','Новый','Принят','Готовится','Готов','Выдан','Отменён']
+const rulesKeys=['firstGift','tenth','bday','winback']
+let dashboardSeq=0
+const sectionKeys=['home','crm','orders','analytics','loyalty','devices']
+const crmKeys=['crm','marketing','automation']
+function currentSection(){
+ const key=location.hash.slice(1)
+ if(crmKeys.includes(key))return navigate(1,crmKeys.indexOf(key),false)
+ navigate(Math.max(0,sectionKeys.indexOf(key)),0,false)
+}
+window.addEventListener('hashchange',currentSection)
+function navigate(i,j=0,remember=true){
+ const key=i===1?crmKeys[j]:sectionKeys[i]
+ if(remember&&location.hash!=='#'+key)history.pushState(null,'','#'+key)
+ document.title=(i===1?'CRM · '+subs[j].textContent:tabs[i].textContent)+' · KASO'
+
+ tabs.forEach((b,k)=>b.classList.toggle('primary',i===k))
+ subs.forEach((b,k)=>b.classList.toggle('selected',j===k))
+ for(const [k,id] of ['dash','subCRM','queue','reports','loyal','nfcTab'].entries())$(id).hidden=k!==i
+ for(const [k,id] of ['clientsArea','offers','automation'].entries())$(id).hidden=i!==1||k!==j
+ if(i!==5)hideKey()
+ run([dashboard,[()=>load(),feed,async()=>{
+  const {rules,pointsEnabled}=await api('crm')
+  for(const key of ['firstGift','tenth','bday'])$(key).disabled=!pointsEnabled
+  if(!pointsEnabled)put('panelMsg','Начисление баллов отключено в разделе «Лояльность».')
+  for(const key of rulesKeys)$(key).value=rules[key]
+ }][j],dashboard,reports,salesView,nfcLoad][i])
+}
+tabs.forEach((b,i)=>b.onclick=()=>navigate(i))
+subs.forEach((b,i)=>b.onclick=()=>navigate(1,i))
+$('goOrders').onclick=()=>navigate(2)
+$('ruleForm').onsubmit=e=>{
+ e.preventDefault()
+ run(async()=>{
+  const rules=Object.fromEntries(rulesKeys.map(k=>[k,+$(k).value]))
+  await api('crm',{rules});put('panelMsg','Правила сохранены')
+ })
+}
+const moneyCRM=v=>v.toLocaleString('ru-RU')+' ₽'
+async function dashboard(){
+ const seq=++dashboardSeq
+ const {pointsEnabled,days,today,stages:rows}=await api('crm')
+ if(seq!==dashboardSeq)return
+ notifyOrders(rows.filter(s=>s.stage===1).map(s=>s.id))
+ const active=rows.filter(s=>s.stage!==5),now=days.find(d=>d.d===today)
+ put('numToday',now?.orders||0);put('sumToday',(now?.revenue||0).toLocaleString('ru-RU'));put('pendingCount',active.length)
+ put('barChart','');put('previewOrders',active.length?'':'Очередь пуста')
+ const peak=Math.max(1,...days.map(d=>d.orders))
+ for(let i=today-6;i<=today;i++){
+  const n=days.find(d=>d.d===i)?.orders||0
+  const col=node('div',n),bar=node('i','')
+  bar.style.height=(4+96*n/peak)+'px'
+  col.append(bar,node('small',new Date(i*86400000).toLocaleDateString('ru-RU',{timeZone:'UTC',day:'2-digit',month:'2-digit'})))
+  $('barChart').append(col)
+ }
+ put('todayHint','За неделю · '+moneyCRM(days.reduce((n,d)=>n+d.revenue,0)))
+ for(const s of active.slice(0,4))$('previewOrders').append(node('article',s.id+' · '+stages[s.stage]+' · '+moneyCRM(s.total-s.discount)))
+ const filter=+$('stageFilter').value
+ const list=filter?rows.filter(s=>s.stage===filter):active
+ put('queueCards',list.length?'':'Нет заказов с этим статусом')
+ for(const s of list){
+  const box=node('section',''),net=moneyCRM(s.total-s.discount)
+  if(s.stage===1)box.className='freshOrder'
+  box.append(node('strong',stages[s.stage]+' · '+net),node('p','№ '+s.id+' · '+s.phone),node('small',new Date(s.created*1000).toLocaleString('ru-RU')),node('p',s.items),node('p','Скидка '+s.reduction+' ₽'+(pointsEnabled||s.paid?' · Баллы −'+s.discount+' / +'+s.earn:s.discount?' · Переоформите без баллов':'')))
+  if(!s.paid)box.append(actionButton('Подтвердить оплату',async()=>{
+   if(!window.confirm('Получена оплата '+net+' за № '+s.id+(pointsEnabled?'? Списать '+s.discount+' и начислить кешбэк '+s.earn+'?':'?')))return
+   await api('sales',{id:s.id});await dashboard()
+  }))
+  else box.append(node('small','Оплачен '))
+  if(s.stage<5&&(s.stage!==4||s.paid)){
+   const btn=actionButton(['','Принять','Начать готовить','Готов','Выдать'][s.stage],async()=>{
+    await api('crm',{id:s.id,stage:s.stage});await dashboard()
+   })
+   btn.className='primary';box.append(btn)
+  }
+  if(!s.paid)box.append(actionButton('Отменить',async()=>{
+   if(!window.confirm('Отменить неоплаченный заказ № '+s.id+'?'))return
+   await api('crm',{id:s.id,cancel:true});await dashboard()
+  }))
+  $('queueCards').append(box)
+ }
+}
+$('takeTelegram').onclick=()=>run(async()=>{
+ const id=$('telegramId').value.trim().replace(/^#/,'').replace(/^№/,'').toUpperCase()
+ if(!id)throw Error('Введите номер заказа')
+ const {rows}=await api('sales?id='+encodeURIComponent(id))
+ const order=rows[0]
+ if(!order||order.stage!==0)throw Error('Заказ не найден или уже принят')
+ if(!window.confirm('Принять '+order.phone+' · '+order.items+' · '+moneyCRM(order.total-order.discount)+'?'))return
+ await api('crm',{id,stage:0});await api('crm',{id,stage:1})
+ $('telegramId').value='';$('stageFilter').value='0';await dashboard()
+})
+$('stageFilter').onchange=$('refreshOrders').onclick=()=>run(dashboard)
+
+async function detailsCRM(c,skip=0){
+ if(!skip)$('profileCRM').hidden=true
+ if(!c)return
+ const {profile:p,orders}=await api('crm?id='+encodeURIComponent(c.id)+'&offset='+skip)
+ if(current!==c)return
+ if(!skip){
+  $('profileCRM').hidden=false
+  $('personName').value=p?.name||'';$('birth').value=p?.birthday||'';$('percent').value=p?.percent||0;$('notes').value=p?.notes||''
+  put('summaryCRM','');put('receipts','')
+  const fav=new Map()
+  for(const r of orders)for(const m of r.items.matchAll(/(?:^|, )(.+?) 0,[34] л × (\d+)/g)){
+   const name=m[1].split(', ').at(-1);fav.set(name,(fav.get(name)||0)+Number(m[2]))
+  }
+  const drinks=[...fav].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v,n])=>v+' × '+n)
+  for(const t of [(c.name||'Гость')+' · '+tierName(c)+' · скидка '+(p?.percent||0)+'%', 'Регистрация · '+(c.registered?date(c.registered):'нет данных'),'Визит в кабинет · '+(c.lastVisit?date(c.lastVisit*86400):'нет данных'),'Последняя покупка · '+(c.lastPaid?date(c.lastPaid):'нет покупок'),'Заказы · '+c.orders+' · '+moneyCRM(c.spent),'Средний чек · '+moneyCRM(c.orders?Math.round(c.spent/c.orders):0),'Любимые напитки (50 заказов) · '+(drinks.join(', ')||'—')])$('summaryCRM').append(node('article',t))
+ }
+ for(const r of orders)$('receipts').append(node('article',date(r.paid)+' · '+moneyCRM(r.net)+' · '+r.items))
+ if(!c.orders)put('receipts','Нет покупок')
+ $('older').hidden=orders.length<50
+ $('older').onclick=()=>run(()=>detailsCRM(c,skip+50))
+}
+$('personForm').onsubmit=e=>{
+ e.preventDefault()
+ const c=current
+ run(async()=>{
+  const body={id:c.id,name:$('personName').value,birthday:$('birth').value,notes:$('notes').value,percent:+$('percent').value}
+  await api('crm',body);put('panelMsg','Карточка сохранена')
+  if(current===c)await load(c.id)
+ })
+}
+$('personal').onclick=()=>{
+ if(!current)return
+ while($('audience').length>6)$('audience').remove(6)
+ $('audience').add(new Option('Только '+current.phone,current.id,false,true))
+ navigate(1,1);$('headline').focus()
+}
+for(const b of $('period').children)b.onclick=()=>{
+ period=+b.dataset.days;for(const t of $('period').children)t.classList.toggle('selected',t===b)
+ run(reports)
+}
+$('campaign').onsubmit=e=>{
+ e.preventDefault();const btn=e.target.querySelector('button');btn.disabled=true
+ run(async()=>{
+  await api('campaigns',{id:'',audience:$('audience').value,title:$('headline').value,body:$('copyText').value,code:$('coupon').value.toUpperCase(),amount:+$('award').value,days:+$('duration').value})
+  e.target.reset();$('audience').value='all';put('panelMsg','Акция опубликована');await feed()
+ }).finally(()=>btn.disabled=false)
+}
+async function loadWallet(c){
+ walletBalance=null;put('balance','…');put('entries','');$('qty').value='';$('reason').value=''
+ if(!c)return
+ try{
+  const w=await api('wallet?id='+encodeURIComponent(c.id))
+  if(current!==c)return
+  walletBalance=w.balance;put('balance',w.balance)
+  for(const r of w.rows)$('entries').append(node('article',date(r.created)+' · '+(r.delta>0?'+':'')+r.delta+' · '+r.note))
+ }catch{if(current===c)put('balance','Ошибка загрузки')}
+}
+$('points').onsubmit=async e=>{
+ e.preventDefault()
+ if(!current||walletBalance===null||busy)return
+ const delta=+$('qty').value*Number(e.submitter.value)
+ const op={id:current.id,operation:crypto.randomUUID(),balance:walletBalance,delta,note:$('reason').value}
+ if(!window.confirm(current.phone+' · '+(delta>0?'+':'')+delta+' баллов?'))return
+ busy=true
+ try{await api('wallet',op);put('msg','Баланс обновлён')}catch(e){put('msg',e.message)}
+ finally{busy=false;await loadWallet(current)}
+}
+
+let nfcSeq=0
+function hideKey(){ $('dockKey').value='';$('keyBox').hidden=true }
+function actionButton(label,fn){
+ const b=node('button',label);b.type='button'
+ b.onclick=()=>run(fn)
+ return b
+}
+async function nfcLoad(){
+ const seq=++nfcSeq
+ const {dock,now,tags,scans}=await api('nfc')
+ if(seq!==nfcSeq)return
+ put('dockState',!dock?'Нет ключа':!dock.seen?'Ожидает подключения':now-dock.seen<=90?'● На связи':'Нет связи')
+ put('dockTime',dock?.seen?'Последний сигнал · '+new Date(dock.seen*1000).toLocaleString('ru-RU'):'Сигналов пока нет')
+ put('newKey',dock?'Заменить ключ':'Создать ключ')
+ put('tags',tags.length?'':'Нет штампов')
+ for(const t of tags){
+  const row=node('article',t.name)
+  row.append(node('small',t.uid+' · '+(t.blocked?'Заблокирован':'Активен')),actionButton(t.blocked?'Разблокировать':'Заблокировать',async()=>{
+   if(!window.confirm((t.blocked?'Разблокировать ':'Заблокировать ')+t.name+'?'))return
+   await api('nfc',{uid:t.uid,action:t.blocked?'unblock':'block'});await nfcLoad()
+  }))
+  $('tags').append(row)
+ }
+ put('target',current?'Клиент · '+current.phone:'Клиент не выбран')
+ put('scans',scans.length?'':'Сканирований пока нет')
+ for(const s of scans){
+  const status=s.result==='ready'&&now-s.created>=120?'expired':s.result
+  const row=node('article',(s.name||s.uid)+' · '+({unknown:'Неизвестный UID',blocked:'Заблокирован',credited:'+1 напиток',ready:'Ожидает подтверждения',expired:'Срок истёк'})[status])
+  row.append(node('small',new Date(s.created*1000).toLocaleString('ru-RU')+' · '+(s.phone||s.uid)))
+  if(status==='unknown'&&!s.name)row.append(actionButton('Подставить UID',()=>{$('uid').value=s.uid;$('tagName').focus()}))
+  if(status==='ready'&&current)row.append(actionButton('+1 напиток',async()=>{
+   const c=current
+   if(!c||!window.confirm('Начислить 1 отметку · '+c.phone+'?'))return
+   await api('nfc',{action:'credit',scan:s.id,uid:s.uid,client:c.id})
+   await load(c.id);await nfcLoad()
+  }))
+  $('scans').append(row)
+ }
+}
+put('endpoint',location.origin+'/api/dock')
+$('newKey').onclick=()=>run(async()=>{
+ if(!window.confirm('Создать ключ? Предыдущий ключ сразу перестанет работать.'))return
+ const r=await api('nfc',{action:'rotate'})
+ $('dockKey').value=r.key;$('keyBox').hidden=false;await nfcLoad()
+})
+$('hideKey').onclick=hideKey
+$('addTag').onsubmit=e=>{
+ e.preventDefault()
+ run(async()=>{await api('nfc',{action:'register',uid:$('uid').value,name:$('tagName').value});e.target.reset();await nfcLoad()})
+}
+$('reloadNfc').onclick=()=>run(nfcLoad)
+setInterval(()=>{if(!$('nfcTab').hidden&&!document.hidden)nfcLoad().catch(()=>put('dockState','Ошибка обновления'))},10000)
+
+const rewardNames=['Сироп','Альтернативное молоко','Увеличение объёма','Сэндвич','Напиток']
+function previewPolicy(){
+ const goal=+$('giftEvery').value-1,on=$('pointsEnabled').checked
+ put('giftHint','До подарка нужно оплатить '+goal+' '+(goal===1?'напиток':goal<5?'напитка':'напитков')+'.')
+ put('pointsHint',on?'Доступны начисление, списание и обмен баллов.':'Штампы работают. Балансы сохранены. Заказы со списанием нужно переоформить.')
+ $('pointSettings').hidden=!on
+ $('pointSettings').disabled=!on
+ put('policyMsg','')
+}
+$('giftEvery').onchange=$('pointsEnabled').onchange=previewPolicy
+async function salesView(settings=true){
+ if(settings)$('saveProgram').disabled=true
+ const {config,rows}=await api('sales?id='+encodeURIComponent($('saleId').value))
+ if(settings){
+  const group=(id,labels,values,max)=>{
+   put(id,'')
+   labels.forEach((v,i)=>{
+    const label=node('label',v),input=node('input','')
+    Object.assign(input,{type:'number',min:0,max,value:values[i],required:true})
+    if(id==='tiers'){
+     const field=node('span',''),unit=node('span','%')
+     field.className='rateField'
+     unit.setAttribute('aria-hidden','true')
+     input.setAttribute('aria-label',v+' · кешбэк в процентах')
+     const sync=()=>{
+      field.style.setProperty('--digits',input.value.length+'ch')
+      unit.hidden=!input.value
+     }
+     input.addEventListener('input',sync);sync()
+     field.append(input,unit);label.append(field)
+    }else label.append(input)
+    $(id).append(label)
+   })
+  }
+  group('tiers',['Start · 0+','Friend · 10+','Family · 30+','Legend · 60+'],config.rates,100)
+  group('prices',rewardNames,config.prices,10000)
+  $('giftEvery').value=config.giftEvery
+  $('pointsEnabled').checked=config.pointsEnabled
+  previewPolicy()
+  $('saveProgram').disabled=false
+  $('cap').value=config.limit;$('terms').value=config.terms
+ }
+ put('salesList',rows.length?'':'Заказов нет')
+ for(const s of rows){
+  const box=node('article','')
+  box.append(node('small',stages[s.stage]),node('b','№ '+s.id+' · '+(s.total-s.discount)+' ₽'),node('small',s.phone+' · '+new Date(s.created*1000).toLocaleString('ru-RU')),node('p',s.items),node('p',config.pointsEnabled||s.paid?'Списать '+s.discount+' · Начислить '+s.earn:s.discount?'Переоформите без баллов':'Без баллов'))
+  if(s.stage===6)box.append(node('strong','Отменён'))
+  else if(s.paid)box.append(node('strong','Оплачено'))
+  else if(!s.stage&&Date.now()>=(s.created+7200)*1000)box.append(node('small','Срок истёк'))
+  else box.append(actionButton('Подтвердить оплату',async()=>{
+   if(!window.confirm('Заказ '+s.id+' оплачен на '+(s.total-s.discount)+(config.pointsEnabled?' ₽? Списать '+s.discount+' и начислить '+s.earn+' баллов?':' ₽?')))return
+   await api('sales',{id:s.id});await salesView(false)
+  }))
+  $('salesList').append(box)
+ }
+}
+$('findSale').onclick=()=>run(()=>salesView(false))
+$('policy').onsubmit=e=>{
+ e.preventDefault()
+ const values=id=>Array.from($(id).querySelectorAll('input'),i=>+i.value)
+ run(async()=>{
+  $('saveProgram').disabled=true
+  try{
+  await api('sales',{config:{giftEvery:+$('giftEvery').value,pointsEnabled:$('pointsEnabled').checked,limit:+$('cap').value,rates:values('tiers'),prices:values('prices'),terms:$('terms').value}})
+  put('policyMsg','Сохранено · каждый '+$('giftEvery').value+'-й напиток в подарок · баллы '+($('pointsEnabled').checked?'включены':'отключены'))
+  await salesView(false)
+  }finally{$('saveProgram').disabled=false}
+ })
+}
+$('chooseReward').onclick=()=>run(async()=>{
+ const c=current
+ const {config}=await api('sales')
+ if(c!==current)return
+ put('rewardsList','')
+ rewardNames.forEach((name,i)=>{
+  const price=config.prices[i]
+  if(price)$('rewardsList').append(actionButton(name+' · '+price,()=>{
+   $('qty').value=price;$('reason').value='Обмен · '+name
+   $('points').requestSubmit($('points').querySelector('button[value="-1"]'))
+  }))
+ })
+})
+
+const giftDialog=$('giveDialog')
+$('openGift').onclick=()=>{
+ $('giftDigits').value='';$('submitGive').disabled=false
+ put('giveMessage','При подтверждении спишется один подарок.')
+ giftDialog.showModal();$('giftDigits').focus()
+}
+$('closeGive').onclick=()=>giftDialog.close()
+$('giftDigits').oninput=e=>{e.target.value=e.target.value.replace(/[^0-9]/g,'').slice(0,6)}
+$('giveForm').onsubmit=async e=>{
+ e.preventDefault()
+ if($('submitGive').disabled)return
+ $('submitGive').disabled=true
+ const code=$('giftDigits').value
+ try{
+  await api('give',{code})
+  put('giveMessage','Готово! Один подарок выдан.')
+  $('giftDigits').value=''
+  if(!$('clientsArea').hidden)await load()
+ }catch(err){
+  put('giveMessage',err.message)
+  $('submitGive').disabled=false
+ }
+}
+let audioCtx,soundWanted=false,previousOrders=null
+try{soundWanted=localStorage.getItem('kaso:chime')==='1'}catch{}
+function soundLabel(){
+ const on=soundWanted&&audioCtx?.state==='running'
+ $('orderSound').setAttribute('aria-pressed',String(!!on))
+ put('orderSound',on?'Звук включён':soundWanted?'Включить звук снова':'Включить звук')
+}
+function chime(){
+ if(!soundWanted||audioCtx?.state!=='running')return
+ for(const [hz,delay] of [[659,0],[988,.16]]){
+  const tone=audioCtx.createOscillator(),gain=audioCtx.createGain(),t=audioCtx.currentTime+delay
+  tone.frequency.value=hz
+  gain.gain.setValueAtTime(.001,t)
+  gain.gain.exponentialRampToValueAtTime(.19,t+.015)
+  gain.gain.exponentialRampToValueAtTime(.001,t+.48)
+  tone.connect(gain);gain.connect(audioCtx.destination);tone.start(t);tone.stop(t+.5)
+ }
+}
+$('orderSound').onclick=async()=>{
+ if(soundWanted&&audioCtx?.state==='running')soundWanted=false
+ else try{
+  audioCtx??=new (window.AudioContext||window.webkitAudioContext)()
+  audioCtx.onstatechange=soundLabel
+  await audioCtx.resume()
+  soundWanted=true;chime()
+ }catch{soundWanted=false;put('panelMsg','Браузер не разрешил звук. Новые заказы будут выделены цветом.')}
+ try{localStorage.setItem('kaso:chime',soundWanted?'1':'0')}catch{}
+ soundLabel()
+}
+soundLabel()
+function notifyOrders(ids){
+ if(previousOrders&&ids.some(id=>!previousOrders.has(id)))chime()
+ previousOrders=new Set(ids)
+ $('incoming').hidden=!ids.length
+ put('incoming','Новые заказы · '+ids.length)
+}
+$('incoming').onclick=()=>{$('stageFilter').value='1';navigate(2)}
+let polling=false
+async function pollOrders(){
+ if(document.hidden||polling)return
+ polling=true
+ const seq=dashboardSeq
+ try{
+  if(!$('queue').hidden||!$('dash').hidden)await dashboard()
+  else{
+   const ids=await api('incoming')
+   if(seq===dashboardSeq)notifyOrders(ids)
+  }
+ }catch{put('panelMsg','Не удалось обновить очередь')}
+ finally{polling=false}
+}
+setInterval(pollOrders,5000)
+document.addEventListener('visibilitychange',pollOrders)
+
+currentSection()
+if($('queue').hidden&&$('dash').hidden)pollOrders()
+</script></html>

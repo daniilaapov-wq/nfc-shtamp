@@ -1,0 +1,17 @@
+<style>
+#kPoints{background:linear-gradient(120deg,#561827,#2f1018);border:1px solid #bd8953;box-shadow:inset 0 1px #ffe4a526;color:#ffe4ae;min-height:42px}
+#kPoints i{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;font:italic 900 17px Georgia;color:#7a3918;background:linear-gradient(135deg,#fff3ca,#efa642 72%,#ffd777);box-shadow:inset 0 0 0 2px #ffc96e,inset 0 0 0 3px #ab662c,0 2px #8b4824}
+#kClub{box-sizing:border-box;width:min(92vw,430px);max-height:85dvh;border:1px solid #754451;border-radius:26px;background:#211316;color:#fff4ea;padding:20px;overflow:auto}
+#kClub::backdrop{background:#100409b8;backdrop-filter:blur(5px)}
+#kClub button{padding:10px 14px;border-radius:15px;background:#522331;color:white}
+#kClub article{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff18}
+#kClub progress{width:100%;accent-color:#ffe2ae}
+#kClub [data-card],#bonus .level[data-tier]{padding:18px;border-radius:18px;background:var(--tier);color:#fff5ee}
+#kClub h2{margin:12px 0}
+</style>
+<dialog id="kClub" aria-label="Баллы KASO">
+<div class="spread"><h2>Баллы KASO</h2><button id="kClose" aria-label="Закрыть">✕</button></div>
+<div data-card><strong id="kRank"></strong><h2 id="kCash"></h2><progress id="kProgress"></progress><small id="kNext"></small></div>
+<p id="kRules"></p><div id="kRates"></div>
+<h3>Обмен у бариста</h3><div id="kPrices"></div><p id="kTerms" style="overflow-wrap:anywhere"></p>
+<div id="kInside"></div></dialog>

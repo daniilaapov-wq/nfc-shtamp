@@ -1,0 +1,90 @@
+<style>
+#gift-rain{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none;max-height:none;pointer-events:none!important;z-index:2147483647;margin:0;padding:0;border:0;background:transparent;box-shadow:none;animation:none;transform:none}
+#gift-rain::backdrop{background:transparent;pointer-events:none}
+</style>
+<script>
+(()=>{
+ const client='KASO_USER_ID',key='kaso:gift:'+client;
+ let seen,checking=false,issued=Number('KASO_ISSUED'),purchased=Number('KASO_PAID');
+ function celebrate(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  canvas.id='gift-rain';
+  canvas.setAttribute('aria-hidden','true');
+  canvas.setAttribute('popover','manual');
+  function raise(){
+   const parent=document.querySelector('dialog[open]')||document.body;
+   if(canvas.parentNode!==parent)parent.append(canvas);
+   canvas.showPopover?.();
+  }
+  raise();
+  const observer=new MutationObserver(raise);
+  observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+  const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2);
+  canvas.width=w*d;canvas.height=h*d;ctx.scale(d,d);
+  const colors=['#ffd47a','#fff2dd','#ff6684','#db254a','#fff','#ff9965'];
+  const rand=Math.random,count=Math.min(210,Math.ceil(w/3)+18);
+  const pieces=Array.from({length:count},(_,i)=>({
+   x:w*(i+rand())/count,delay:rand()*1.25,duration:2.1+rand()*1.25,
+   size:5+rand()*5,phase:rand()*6.28,spin:rand()*7+4,color:colors[i%colors.length]
+  }));
+  const start=performance.now();
+  function frame(now){
+   const elapsed=(now-start)/1000;
+   if(elapsed>4.65||document.hidden){observer.disconnect();canvas.remove();return}
+   ctx.clearRect(0,0,w,h);
+   for(const p of pieces){
+    const t=elapsed-p.delay,u=t/p.duration;
+    if(u<0||u>1)continue;
+    const a=t*p.spin+p.phase,s=p.size;
+    ctx.save();
+    ctx.translate(p.x+26*Math.sin(t*3+p.phase),(h+48)*u*(.74+.26*u)-24);
+    ctx.rotate(a*.55);
+    ctx.fillStyle=p.color;
+    ctx.fillRect(-s*.36,-s*.8,s*.72,s*1.6*(.12+.88*Math.abs(Math.cos(a))));
+    ctx.restore();
+   }
+   requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+ }
+ async function check(){
+  if(checking||document.hidden)return;
+  checking=true;
+  try{
+   const res=await fetch('/api/gift-event',{cache:'no-store'});
+   if(!res.ok)return;
+   const data=await res.json();
+   if(data.client!==client||document.hidden)return;
+   window.paintOrders?.(data.orders||[])
+   window.dispatchEvent(new CustomEvent('kaso-history-change',{detail:JSON.stringify([data.orders,data.issued,data.purchased])}))
+   window.kasoOrders?.(data.ready||[],client)
+   if(data.event&&seen!==data.event){
+    try{seen=localStorage.getItem(key)}catch{}
+    if(seen!==data.event){
+     seen=data.event;
+     try{localStorage.setItem(key,seen)}catch{}
+     celebrate();
+    }
+   }
+   if(data.issued>issued)window.giftReceived?.()
+   if(location.pathname==='/account'&&(issued!==data.issued||purchased!==data.purchased)){
+    const page=await fetch('/account',{cache:'no-store'});
+    if(!page.ok||page.redirected)return;
+    const doc=new DOMParser().parseFromString(await page.text(),'text/html');
+    for(const selector of ['.stamp-balance','#bonus .level']){
+     const fresh=doc.querySelector(selector);
+     if(fresh)document.querySelector(selector)?.replaceWith(fresh);
+    }
+    issued=data.issued;purchased=data.purchased;
+   }
+  }catch{}finally{checking=false}
+ }
+ window.kasoCheck=check;check();
+ setInterval(()=>{if(!document.getElementById('giftPass')?.open)check()},6000);
+ setInterval(()=>{if(document.getElementById('giftPass')?.open)check()},1800);
+ document.addEventListener('visibilitychange',()=>setTimeout(check,350));
+})();
+</script>
+

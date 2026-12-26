@@ -1,0 +1,102 @@
+<style>
+#kLaunch{display:none}
+#kLaunch[data-show]{display:grid;place-content:center;justify-items:center;gap:22px;position:fixed;inset:0;pointer-events:none;z-index:2147483600;background:radial-gradient(ellipse at 50% 42%,#83283a,#490f1c 68%,#300b14);animation:kAway .29s ease .63s forwards}
+#kLaunch i{width:136px;height:118px;background:#fff6e8;mask:url(/photos/mark-v1.png) center/contain no-repeat;-webkit-mask:url(/photos/mark-v1.png) center/contain no-repeat;animation:kArrive .55s cubic-bezier(.15,.83,.28,1.3)}
+#kLaunch b{background:#ffdfb3;width:65px;height:3px;border-radius:4px;animation:kStretch .55s ease both}
+@keyframes kStretch{from{transform:scaleX(.06)}}
+@keyframes kArrive{from{transform:translateY(12px) scale(.8) rotate(-6deg);opacity:.2}}
+@keyframes kAway{to{opacity:0;visibility:hidden}}
+svg.ki,svg.customer-icon{stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}
+.customer-nav svg.customer-icon{width:23px;height:23px}
+.customer-nav a[aria-current=page]{color:#ffbfca}
+.tiles .tile.kLoading,.heroPic.kLoading,#sheet .kFetching{background:linear-gradient(105deg,#47252d 25%,#75414a 47%,#47252d 70%);background-size:230% 100%;border-radius:12px;animation:kShine 1.4s linear infinite}
+
+#sheet .kFetching{height:84px;box-sizing:border-box}
+@keyframes kShine{to{background-position:-180% 0}}
+#kOrder:not(:empty){border-radius:15px;padding:13px 15px;background:#32191e;border:1px solid #63303c;line-height:1.45;font-size:14px}
+#kOrder[data-ready="true"]{background:#173d32;border-color:#487e63;color:#dcffe7!important}
+#kToast{box-sizing:border-box;position:fixed;inset:max(16px,env(safe-area-inset-top)) 0 auto;margin:0 auto;width:min(92vw,410px);max-width:92vw;z-index:2147483645;border:1px solid #ffdb9c7a;color:#fff4e6;background:linear-gradient(115deg,#751f32,#40121d);padding:16px;border-radius:22px;box-shadow:0 12px 45px #13050988;font:600 16px/1.35 system-ui;pointer-events:none}
+#kToast::backdrop{background:none;pointer-events:none}
+#kToast div{display:flex;align-items:center;gap:14px}
+#kToast svg{width:42px;height:42px;flex-shrink:0;color:#ffdf98}
+#kToast small{display:block;color:#ffdeca;font-size:13px;font-weight:450;margin-top:3px}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ .customer-nav a:active svg,.quick a:active svg{transform:scale(.91)}
+ ::view-transition-old(root){animation:kOut .15s ease both}
+ ::view-transition-new(root){animation:kIn .24s cubic-bezier(.16,.76,.32,1) both}
+ @keyframes kOut{to{opacity:0}}
+ @keyframes kIn{from{opacity:0;transform:translateY(7px)}}
+ @supports(view-transition-name:kaso){.customer-nav{view-transition-name:kaso-nav}.site-header{view-transition-name:kaso-head}}
+ #kToast{animation:kSlide .46s cubic-bezier(.18,.92,.3,1.19) both,kOut .3s 5.2s forwards}
+ @keyframes kSlide{from{opacity:0;transform:translateY(-105%) scale(.91)}}
+ #kToast path{stroke-dasharray:30;animation:kTick .48s .26s ease both}
+ @keyframes kTick{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+}
+@media(prefers-reduced-motion:reduce){.kLoading,#sheet .kFetching{animation:none}}
+</style>
+<script>
+(()=>{
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ let intro=false
+ try{
+  if(!reduce.matches&&!sessionStorage.getItem('kaso:opened')){
+   sessionStorage.setItem('kaso:opened','1')
+   intro=true
+  }
+ }catch{}
+ function buzz(ms){
+  if(!reduce.matches&&document.visibilityState==='visible'&&navigator.vibrate){
+   try{navigator.vibrate(ms)}catch{}
+  }
+ }
+ document.addEventListener('click',e=>{
+  if(e.isTrusted&&e.target.closest('[data-add],[data-step],[data-like],[data-size],.customer-nav a,.pad button'))buzz(12)
+ },true)
+ const seen=new Set()
+ window.kasoOrders=(orders,client)=>{
+  const fresh=[]
+  for(const order of orders){
+   const key='kaso:ready:'+client+':'+order.id
+   if(seen.has(key))continue
+   seen.add(key)
+   try{if(sessionStorage.getItem(key))continue;sessionStorage.setItem(key,'1')}catch{}
+   fresh.push(order.id)
+  }
+  if(!fresh.length)return
+  const display=()=>{
+   document.getElementById('kToast')?.remove()
+   const toast=document.createElement('aside')
+   toast.id='kToast';toast.setAttribute('role','status')
+   toast.innerHTML='<div><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="20"/><path d="M14 24l7 7 14-15"/></svg><span></span></div>'
+   const label=toast.querySelector('span')
+   label.textContent=fresh.length>1?'Заказы готовы!':'Заказ готов!'
+   const sub=document.createElement('small');sub.textContent='№ '+fresh.join(', ')+' · Можно забрать у бариста'
+   label.append(sub)
+   document.body.append(toast)
+   if(toast.showPopover){toast.popover='manual';try{toast.showPopover()}catch{toast.removeAttribute('popover')}}
+   buzz([35,60,55])
+   setTimeout(()=>toast.remove(),5550)
+  }
+  if(document.getElementById('kLaunch'))setTimeout(display,950);else display()
+ }
+ document.addEventListener('DOMContentLoaded',()=>{
+  const watch=root=>{
+   for(const img of root.querySelectorAll('img:not([data-skeleton])')){
+    if(img.complete||!img.closest('.tile,#categories,.heroPic'))continue
+    img.dataset.skeleton='1'
+    const parent=img.parentElement
+    if(!parent.matches('#categories a'))parent.classList.add('kLoading')
+    function done(){parent.classList.remove('kLoading')}
+    img.addEventListener('load',done,{once:true});img.addEventListener('error',done,{once:true})
+   }
+  }
+  watch(document)
+  const observer=new MutationObserver(records=>{
+   for(const r of records)if(r.addedNodes.length)watch(r.target)
+  })
+  for(const box of document.querySelectorAll('#items,#sheet,#categories'))observer.observe(box,{childList:true})
+ })
+ if(intro)document.documentElement.dataset.intro='1'
+})()
+</script>

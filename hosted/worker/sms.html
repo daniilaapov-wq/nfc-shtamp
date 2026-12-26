@@ -1,0 +1,45 @@
+<script>
+(()=>{
+ const form=document.querySelector('form[action="/register"]'),phone=form.querySelector('#phone')
+ const purpose=location.pathname==='/forgot'?'reset':'register'
+ const password=form.querySelector('#password'),submit=form.querySelector('[type=submit]')
+ const panel=document.createElement('div')
+ panel.innerHTML='<div class="field"><label for="confirm">Повтори пароль</label><input id="confirm" type="password" name="confirm" autocomplete="new-password" required minlength="6" maxlength="256"></div><div style="margin:14px 0" class="cf-turnstile" data-size="flexible" data-sitekey="PUBLIC_SITE_KEY"></div><button class="btn btn-wide" type="button">Получить код</button><p role="status" aria-live="polite"></p><div class="field"><label for="smsCode">Код из SMS</label><input id="smsCode" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6 цифр" required></div>'
+ submit.before(panel)
+ const send=panel.querySelector('button'),status=panel.querySelector('p'),confirm=panel.querySelector('#confirm'),code=panel.querySelector('#smsCode')
+ password.maxLength=256
+ const post=async(path,fields)=>{
+  const r=await fetch('/sms/'+path,{method:'POST',headers:{'X-Kaso-Form':'1'},body:new URLSearchParams({phone:phone.value,purpose,...fields})})
+  const data=await r.json()
+  if(!r.ok||!data.ok)throw Error(data.error||'Повтори попытку')
+ }
+ send.onclick=async()=>{
+  if(!phone.reportValidity())return
+  const challenge=window.turnstile?.getResponse()
+  if(!challenge){status.textContent='Дождись проверки защиты от спама';return}
+  send.disabled=true;status.textContent='Запрашиваем код…'
+  try{
+   await post('send',{challenge})
+   status.textContent=purpose==='reset'?'Если номер зарегистрирован, код придёт по SMS. Он действует 5 минут.':'Если номер свободен, код придёт по SMS. Он действует 5 минут. Уже есть аккаунт? Нажми «Войти».'
+   code.focus()
+   let t=60
+   send.textContent='Повторить через 60 с'
+   const timer=setInterval(()=>{send.textContent='Повторить через '+(--t)+' с';if(!t){clearInterval(timer);send.textContent='Отправить ещё раз';send.disabled=false}},1000)
+  }catch(e){status.textContent=e.message;send.disabled=false}
+  finally{window.turnstile?.reset()}
+ }
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();e.stopImmediatePropagation()
+  if(submit.disabled)return
+  submit.disabled=true
+  try{
+   await post('verify',{code:code.value,password:password.value,confirm:confirm.value})
+   if(purpose==='reset'){
+    form.replaceChildren()
+    const link=document.createElement('a');link.href='/login';link.textContent='Пароль изменён. Войти с новым паролем →';form.append(link)
+   }else location.replace('/account')
+  }catch(e){status.textContent=e.message;submit.disabled=false}
+ },true)
+})()
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>

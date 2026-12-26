@@ -1,0 +1,110 @@
+<style>
+#kWallet,#kDeals article{border:1px solid #633541;border-radius:20px;padding:18px;margin:14px 0;color:#fff4ea;background:linear-gradient(125deg,#471921,#211418);overflow-wrap:anywhere}
+#kDeals article{background:linear-gradient(115deg,#84243b,#501422)}
+#kWallet summary{cursor:pointer;list-style:none}
+#kPoints,#kPoints:hover,#kPoints:active{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 12px;
+ background:#ffffff0d;border:1px solid #ffffff50;border-radius:22px;color:#fff;box-shadow:none;
+ font:700 15px system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;
+ animation:none;transition:none;transform:none;scale:none;translate:none
+}
+#kPoints svg{width:19px;height:19px;flex:none;color:#fff}
+#kPoints:focus-visible{outline:2px solid white;outline-offset:3px}
+#kWallet{scroll-margin-top:110px}
+@media(max-width:390px){#kPoints,#kPoints:hover,#kPoints:active{padding:0 9px;font-size:13px;gap:5px}}
+#kWallet form{display:flex;gap:8px;margin:14px 0}#kWallet input{min-width:0;width:100%;background:#190f12;color:white;border:1px solid #754553;border-radius:12px;padding:10px;font-size:16px}
+#kWallet button,#kDeals button{background:#ffcad4;color:#411221;border-radius:12px;padding:12px;font-weight:700}
+#kRows article{padding:10px 0;border-top:1px solid #74444c;font-size:14px}#kDeals:empty{display:none}
+#kClub{box-sizing:border-box;width:min(92vw,430px);max-height:85dvh;border:1px solid #754451;border-radius:26px;background:#211316;color:#fff4ea;padding:20px;overflow:auto}
+#kClub::backdrop{background:#100409b8;backdrop-filter:blur(5px)}
+#kClub button{padding:10px 14px;border-radius:15px;background:#522331;color:white}
+#kClub article{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff18}
+#kClub progress{width:100%;accent-color:#ffe2ae}
+#kClub [data-card],#bonus .level[data-tier]{padding:18px;border-radius:18px;background:var(--tier);color:#fff5ee}
+#kClub h2{margin:12px 0}
+</style>
+<dialog id="kClub" aria-label="Баллы KASO">
+<div class="spread"><h2>Баллы KASO</h2><button id="kClose" aria-label="Закрыть">✕</button></div>
+<div data-card><strong id="kRank"></strong><h2 id="kCash"></h2><progress id="kProgress"></progress><small id="kNext"></small></div>
+<p id="kRules"></p><div id="kRates"></div>
+<h3>Обмен у бариста</h3><div id="kPrices"></div><p id="kTerms" style="overflow-wrap:anywhere"></p>
+<div id="kInside"></div></dialog>
+<div id="kOrder" aria-live="polite" style="color:#ffdaa4;font-weight:650"></div><div id="kDeals"></div>
+<details id="kWallet"><summary>Промокод и история баллов ↓</summary>
+<p>Включи списание в корзине или выбери награду у бариста. Отметки за напитки считаются отдельно.</p>
+<form id="kForm"><input required maxlength="24" placeholder="Промокод" aria-label="Промокод" id="kCode"><button>Применить</button></form>
+<p role="status" id="kStatus"></p><div id="kRows"></div></details>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id)
+ const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n}
+ const date=t=>new Date(t*1000).toLocaleDateString('ru-RU')
+ let seq=0
+ async function update(code){
+  const token=++seq
+  try{
+   const res=await fetch('/api/rewards',code?{method:'POST',headers:{'X-Kaso-Form':'1','Content-Type':'application/json'},body:JSON.stringify({code})}:{cache:'no-store'})
+   const data=await res.json()
+   if(token!==seq)return
+   if(!res.ok)throw Error(data.error||'Обнови страницу')
+   el('kOrder').textContent=data.percent?'Скидка на заказ '+data.percent+'%':''
+   if(+document.body.dataset.giftEvery!==data.config.giftEvery && !document.querySelector('dialog[open]')){location.reload();return}
+   el('kPoints').style.display=data.config.pointsEnabled?'':'none'
+   if(!data.config.pointsEnabled)el('kClub').close()
+   const n=data.balance,last=n%10
+   const unit=n%100>=11&&n%100<=14?'баллов':last===1?'балл':last>=2&&last<=4?'балла':'баллов'
+   el('kAmount').textContent=n+' '+unit
+const {tier,orders,config,rate}=data
+const names=['Start','Friend','Family','Legend'],steps=[0,10,30,60]
+const color=['#772337','#24585b','#49377a','#855321'][tier]
+const rank='KASO '+names[tier]+' · '+rate+'%'
+const next=steps[tier+1]
+el('kRank').textContent=rank
+el('kCash').textContent=n+' '+unit
+el('kProgress').max=next||60
+el('kProgress').value=orders
+el('kNext').textContent='Оплачено заказов · '+orders+(next?' · До '+names[tier+1]+' ещё '+(next-orders):' · Высший уровень')
+el('kRules').textContent='1 балл = 1 ₽. Списывай до '+config.limit+'% заказа. Кешбэк — с суммы после скидки, округление вниз.'
+el('kTerms').textContent=config.terms
+const paint=()=>{
+ const level=document.querySelector('#bonus .level')
+ for(const box of [el('kClub').querySelector('[data-card]'),level])if(box){
+  box.dataset.tier=tier;box.style.setProperty('--tier','linear-gradient(120deg,'+color+',#28141c)')
+ }
+ if(level)level.querySelector('h2').textContent=config.pointsEnabled?rank:'Карта напитков'
+}
+paint()
+function list(id,labels,values,suffix){
+ el(id).replaceChildren()
+ labels.forEach((v,i)=>{
+  if(id==='kPrices'&&!values[i])return
+  const row=make('article',v);row.append(make('b',values[i]+suffix));el(id).append(row)
+ })
+}
+list('kRates',names.map((v,i)=>v+' · от '+steps[i]),config.rates,'%')
+list('kPrices',['Сироп','Альтернативное молоко','Увеличение объёма','Сэндвич','Напиток'],config.prices,' Б')
+   el('kRows').textContent=data.rows.length?'Последние операции':'Операций пока нет'
+   for(const r of data.rows)el('kRows').append(make('article',(r.delta>0?'+':'')+r.delta+' · '+r.note+' · '+date(r.created)))
+   el('kDeals').replaceChildren()
+   for(const c of data.offers){
+    const card=make('article','')
+    card.append(make('small','АКЦИЯ ДО '+date(c.ends)),make('h2',c.title),make('p',c.body))
+    if(c.code){
+     const b=make('button',c.code+' · +'+c.amount+' баллов')
+     b.onclick=()=>{el('kClub').showModal();el('kWallet').open=true;el('kCode').value=c.code;el('kForm').requestSubmit()}
+     card.append(b)
+    }
+    el('kDeals').append(card)
+   }
+   if(code){el('kStatus').textContent='Баллы начислены';el('kCode').value=''}
+  }catch(e){el('kWallet').open=true;el('kStatus').textContent=e.message}
+ }
+ el('kInside').append(el('kWallet'))
+ el('kPoints').onclick=()=>{el('kClub').showModal();update()}
+ el('kClose').onclick=()=>el('kClub').close()
+ setInterval(()=>{if(!document.hidden&&!el('kCode').value)update()},30000)
+ el('kForm').onsubmit=e=>{e.preventDefault();update(el('kCode').value)}
+ el('kWallet').ontoggle=()=>{if(el('kWallet').open&&!el('kCode').value)update()}
+ update()
+})();
+</script>

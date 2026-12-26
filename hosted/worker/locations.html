@@ -1,0 +1,86 @@
+<header class="page-heading locations-title">
+ <h1>Наши кофейни</h1>
+ <p class="muted">Сочи · В обеих кофейнях можно копить штампы и получать подарки.</p>
+</header>
+<section class="locations" aria-label="Кофейни KASO в Сочи">
+ <div class="city-frame">
+  <div id="cityMap" role="region" aria-label="Карта центра Сочи. Перемещайте карту пальцем или стрелками, меняйте масштаб кнопками плюс и минус."></div>
+  <button id="allCafes" type="button" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg>Обе кофейни</button>
+  <p id="mapNotice" role="status">Загружаем карту…</p>
+ </div>
+ <div class="branches">
+  <article class="branch" id="place0" data-lat="43.588568" data-lng="39.721238">
+   <button type="button" class="locate" aria-label="Показать на карте Воровского, 27/17" aria-pressed="false"><span>1</span><strong>Воровского, 27/17</strong></button>
+   <p>Ежедневно · 08:00–23:00</p>
+   <a class="open-yandex" href="https://yandex.ru/maps/org/kaso_coffee/157872199920/" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах <span aria-hidden="true">↗</span></a>
+  </article>
+  <article class="branch" id="place1" data-lat="43.605261" data-lng="39.727715">
+   <button type="button" class="locate" aria-label="Показать на карте Чайковского, 45А" aria-pressed="false"><span>2</span><strong>Чайковского, 45А</strong></button>
+   <p>Пн–сб · 07:00–18:30</p>
+   <a class="open-yandex" href="https://yandex.ru/maps/org/kaso_coffee/53920822148/" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах <span aria-hidden="true">↗</span></a>
+  </article>
+ </div>
+</section>
+<script src="/map-lib/leaflet-1.9.4.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const notice=document.getElementById('mapNotice'),reset=document.getElementById('allCafes')
+ const points=Array.from(document.querySelectorAll('.branch'),el=>({
+  el,button:el.querySelector('.locate'),title:el.querySelector('strong').textContent,
+  coords:[Number(el.dataset.lat),Number(el.dataset.lng)]
+ }))
+ const unavailable=()=>{
+  notice.hidden=false
+  notice.textContent='Карта недоступна. Откройте нужную кофейню в Яндекс Картах ниже.'
+ }
+ if(!window.L){unavailable();return}
+ const map=L.map('cityMap',{
+  minZoom:14,maxZoom:19,maxBounds:[[43.574,39.682],[43.620,39.767]],
+  maxBoundsViscosity:1,zoomControl:false,bounceAtZoomLimits:false,
+  scrollWheelZoom:false,zoomAnimation:!matchMedia('(prefers-reduced-motion: reduce)').matches
+ })
+ const area=L.latLngBounds(points.map(p=>p.coords))
+ const layer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin',
+  attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+ })
+ map.attributionControl.setPrefix(false)
+ map.setView(area.getCenter(),14)
+ let loaded=false
+ layer.on('tileload',()=>{loaded=true;notice.hidden=true})
+ layer.on('load',()=>{if(!loaded)unavailable()})
+ setTimeout(()=>{if(!loaded)unavailable()},9000)
+ layer.addTo(map)
+ L.control.zoom({position:'topright',zoomInTitle:'Приблизить',zoomOutTitle:'Отдалить'}).addTo(map)
+ map.on('click',()=>map.scrollWheelZoom.enable())
+ map.on('mouseout',()=>map.scrollWheelZoom.disable())
+ const select=selected=>{
+  for(const p of points){
+   const active=p===selected
+   p.button.setAttribute('aria-pressed',String(active))
+   p.el.classList.toggle('is-chosen',active)
+   p.marker.getElement().classList.toggle('is-chosen',active)
+   if(!active)p.marker.closeTooltip()
+  }
+ }
+ for(const [i,p] of points.entries()){
+  const icon=L.divIcon({className:'cafe-pin',iconSize:[44,44],iconAnchor:[22,22],html:'<span>'+(i+1)+'</span>'})
+  p.marker=L.marker(p.coords,{icon,title:p.title,alt:p.title,riseOnHover:true}).addTo(map)
+  p.marker.getElement().setAttribute('aria-label',p.title)
+  p.marker.bindTooltip(p.title,{direction:'top',offset:[0,-22],className:'place-label',permanent:true}).closeTooltip()
+  const focus=()=>{
+   select(p)
+   map.setView(p.coords,Math.max(map.getZoom(),17),{animate:false})
+   p.marker.openTooltip()
+  }
+  p.marker.on('click',focus)
+  p.button.onclick=()=>{
+   focus()
+   document.querySelector('.city-frame').scrollIntoView({block:'nearest'})
+  }
+ }
+ reset.hidden=false
+ reset.onclick=()=>{select(null);map.setView(area.getCenter(),14,{animate:false})}
+ if(window.ResizeObserver)new ResizeObserver(()=>map.invalidateSize({pan:false})).observe(map.getContainer())
+})
+</script>

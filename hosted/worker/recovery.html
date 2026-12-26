@@ -1,0 +1,31 @@
+<section class="row stack" id="password-reset">
+<h2>Новый пароль</h2>
+<p class="muted">Разовое восстановление владельца. Другие сеансы завершатся. На этом устройстве вы останетесь в аккаунте.</p>
+<form class="stack" id="change-password" method="post" action="/password-recovery">
+<label>Новый пароль<input type="password" name="password" required minlength="12" maxlength="256" placeholder="Не менее 12 символов" autocomplete="new-password"></label>
+<label>Повторите пароль<input type="password" name="confirm" required minlength="12" maxlength="256" autocomplete="new-password"></label>
+<button class="btn" type="submit">Сохранить пароль</button>
+</form>
+<p role="status" id="password-status"></p>
+<a class="row" href="/admin" id="go-admin" hidden>Открыть админку →</a>
+</section>
+<script>
+(()=>{
+ const form=document.querySelector('#change-password'),msg=document.querySelector('#password-status'),btn=form.querySelector('button');
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(btn.disabled)return;
+  const data=new FormData(form);
+  if(data.get('password')!==data.get('confirm')){msg.textContent='Пароли не совпадают.';return}
+  btn.disabled=true;msg.textContent='Сохраняем…';
+  try{
+   const res=await fetch('/password-recovery',{method:'POST',headers:{'X-Kaso-Recovery':'1'},body:data,credentials:'same-origin'});
+   if(!res.ok){msg.textContent=(await res.json()).error||'Обновите страницу.';return}
+   form.reset();form.remove();
+   msg.textContent='Пароль сохранён. Другие сеансы завершены.';
+   document.querySelector('#go-admin').hidden=false;
+  }catch{msg.textContent='Не удалось подтвердить смену пароля. Обновите профиль.'}
+  finally{btn.disabled=false}
+ };
+})();
+</script>
